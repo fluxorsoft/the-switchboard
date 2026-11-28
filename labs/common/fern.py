@@ -71,8 +71,11 @@ class _Scrub:
         self.stream = stream
         self.secrets = [v for k, v in ENV.items() if v and len(v) > 8 and any(
             w in k for w in ("KEY", "PASSWORD", "PASSPHRASE"))]
+        self.replace = {}  # more values to hide: labs/common/cloud.py adds the project number and the cloud keys
 
     def write(self, text):
+        for old, new in self.replace.items():
+            text = text.replace(old, new)
         p = ENV.get("GOOGLE_CLOUD_PROJECT")
         if p:
             text = text.replace(p, "your-project-id")

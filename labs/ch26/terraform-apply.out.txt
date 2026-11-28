@@ -1,0 +1,53 @@
+# bash deploy/gcp/tf.sh apply, 28 November 2026 13:21 to 13:30 UTC (528 s). Project id and number masked.
+random_password.ui: Creation complete after 0s
+random_password.salt_key: Creation complete after 0s
+random_password.master_key: Creation complete after 0s
+random_password.db: Creation complete after 0s
+google_storage_bucket.build: Creation complete after 2s
+google_project_service.apis["sqladmin.googleapis.com"]: Creation complete after 4s
+google_project_service.apis["artifactregistry.googleapis.com"]: Creation complete after 2s
+google_project_service.apis["secretmanager.googleapis.com"]: Creation complete after 4s
+google_project_service.apis["sts.googleapis.com"]: Creation complete after 4s
+google_project_service.apis["iamcredentials.googleapis.com"]: Creation complete after 4s
+google_project_service.apis["aiplatform.googleapis.com"]: Creation complete after 4s
+google_project_service.apis["run.googleapis.com"]: Creation complete after 4s
+google_project_service.apis["modelarmor.googleapis.com"]: Creation complete after 4s
+google_project_service.apis["cloudbuild.googleapis.com"]: Creation complete after 4s
+google_secret_manager_secret.ci_key: Creation complete after 1s
+google_service_account.gateway: Creation complete after 13s
+google_service_account.deployer: Creation complete after 14s
+google_artifact_registry_repository.gateway: Creation complete after 10s
+google_iam_workload_identity_pool.github: Creation complete after 11s
+google_service_account_iam_member.deployer_acts_as_gateway: Creation complete after 5s
+google_secret_manager_secret_iam_member.deployer_ci_key: Creation complete after 6s
+google_project_iam_member.gateway["roles/modelarmor.user"]: Creation complete after 10s
+google_project_iam_member.deployer_run: Creation complete after 9s
+google_project_iam_member.gateway["roles/cloudsql.client"]: Creation complete after 10s
+google_project_iam_member.gateway["roles/aiplatform.user"]: Creation complete after 10s
+google_artifact_registry_repository_iam_member.deployer_push: Creation complete after 5s
+google_service_account_iam_member.github_is_deployer: Creation complete after 4s
+google_iam_workload_identity_pool_provider.github: Creation complete after 11s
+google_sql_database_instance.gateway: Creation complete after 8m9s
+google_secret_manager_secret.gateway["switchboard-salt-key"]: Creation complete after 1s
+google_secret_manager_secret.gateway["switchboard-ui-password"]: Creation complete after 2s
+google_secret_manager_secret.gateway["switchboard-master-key"]: Creation complete after 2s
+google_secret_manager_secret.gateway["switchboard-database-url"]: Creation complete after 2s
+google_secret_manager_secret_version.gateway["switchboard-database-url"]: Creation complete after 1s
+google_secret_manager_secret_version.gateway["switchboard-master-key"]: Creation complete after 1s
+google_secret_manager_secret_version.gateway["switchboard-ui-password"]: Creation complete after 2s
+google_secret_manager_secret_version.gateway["switchboard-salt-key"]: Creation complete after 2s
+google_sql_user.litellm: Creation complete after 4s
+google_secret_manager_secret_iam_member.gateway["switchboard-salt-key"]: Creation complete after 6s
+google_secret_manager_secret_iam_member.gateway["switchboard-ui-password"]: Creation complete after 6s
+google_secret_manager_secret_iam_member.gateway["switchboard-master-key"]: Creation complete after 6s
+google_secret_manager_secret_iam_member.gateway["switchboard-database-url"]: Creation complete after 6s
+google_sql_database.litellm: Creation complete after 10s
+Apply complete! Resources: 43 added, 0 changed, 0 destroyed.
+Outputs:
+
+build_bucket = "your-project-id-switchboard-build"
+deployer_service_account = "switchboard-deployer@your-project-id.iam.gserviceaccount.com"
+gateway_service_account = "switchboard-gateway@your-project-id.iam.gserviceaccount.com"
+image_repo = "europe-west2-docker.pkg.dev/your-project-id/switchboard"
+sql_connection_name = "your-project-id:europe-west2:switchboard-db"
+workload_identity_provider = "projects/your-project-number/locations/global/workloadIdentityPools/switchboard-github/providers/github"

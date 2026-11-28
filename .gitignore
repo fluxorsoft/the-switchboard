@@ -19,3 +19,8 @@ token*.txt
 __pycache__/
 *.pyc
 .ruff_cache/
+# Terraform: state holds the generated secrets; never commit it
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan

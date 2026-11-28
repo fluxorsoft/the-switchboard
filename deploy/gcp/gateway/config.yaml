@@ -1,0 +1,59 @@
+# Fernhollow Bank's gateway on Google Cloud (Chapters 26 to 30): LiteLLM on Cloud Run.
+# This file is the gateway's config in Git. A change goes through a pull request, the checks in
+# .github/workflows/gateway-checks.yml and the deploy in gateway-deploy.yml (Chapter 28).
+#
+# Credentials: none in this file. Cloud Run runs LiteLLM as the service account switchboard-gateway, and LiteLLM
+# finds its token on the metadata server (Application Default Credentials). The keys and the database URL come from
+# Secret Manager as environment variables (deploy/gcp/deploy.sh).
+model_list:
+  # The primary chat model, on Vertex AI's global endpoint
+  - model_name: fern-fast
+    litellm_params:
+      model: vertex_ai/gemini-3.5-flash-lite
+      vertex_project: os.environ/GOOGLE_CLOUD_PROJECT
+      vertex_location: global
+  # The fallback when fern-fast fails
+  - model_name: fern-backup
+    litellm_params:
+      model: vertex_ai/gemini-3.1-flash-lite
+      vertex_project: os.environ/GOOGLE_CLOUD_PROJECT
+      vertex_location: global
+  # Embeddings, on the global endpoint too
+  - model_name: fern-embed
+    litellm_params:
+      model: vertex_ai/gemini-embedding-001
+      vertex_project: os.environ/GOOGLE_CLOUD_PROJECT
+      vertex_location: global
+
+router_settings:
+  routing_strategy: simple-shuffle
+  num_retries: 0
+  fallbacks:
+    - fern-fast: ["fern-backup"]
+
+litellm_settings:
+  drop_params: true
+  json_logs: true                    # one JSON object per log line: Cloud Logging reads its severity
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  database_url: os.environ/DATABASE_URL
+  database_connection_pool_limit: 5  # db-f1-micro allows 25 connections; two instances use at most 10
+  store_prompts_in_spend_logs: false # Chapter 19: what a bank must not keep
+
+guardrails:
+  # Chapter 30: Google Model Armor, template switchboard-fern in europe-west2 (make armor-create).
+  - guardrail_name: fern-armor
+    litellm_params:
+      guardrail: model_armor
+      mode: [pre_call, post_call]
+      template_id: switchboard-fern
+      project_id: os.environ/GOOGLE_CLOUD_PROJECT
+      location: europe-west2
+      default_on: false              # fern-armor switch: deploy.sh ARMOR=on turns it on for every call
+  # Chapter 17: Fernhollow's own check, on for every request: no account or card numbers in or out.
+  - guardrail_name: fern-pii
+    litellm_params:
+      guardrail: fern_guard.FernAccountGuard
+      mode: [pre_call, post_call]
+      default_on: true

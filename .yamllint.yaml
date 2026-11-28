@@ -1,0 +1,9 @@
+# Chapter 28: yamllint's rules for the gateway config and the workflows
+extends: default
+rules:
+  line-length: {max: 140}
+  comments: {min-spaces-from-content: 1}
+  document-start: disable
+  truthy: {check-keys: false}
+  brackets: {max-spaces-inside: 1}
+  braces: {max-spaces-inside: 1}
