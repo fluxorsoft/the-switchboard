@@ -127,7 +127,7 @@ The first call, as Ask Fern makes it:
 ```bash
 KEY=$(python -c "import json;print(json.load(open('.run/keys/litellm.json'))['ask-fern'])")
 curl -s http://127.0.0.1:4000/v1/chat/completions -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
-  -d '{"model": "fern-fast", "max_tokens": 60, "messages": [{"role": "user", "content": "What time does the Leeds branch open?"}]}'
+  -d '{"model": "fern-fast", "max_tokens": 60, "messages": [{"role": "system", "content": "You are Fern, the help assistant of Fernhollow Bank."}, {"role": "user", "content": "What time does the Leeds branch open?"}]}'
 make lab CH=06 GW=litellm
 ```
 
@@ -150,7 +150,7 @@ use only its team's endpoints. The app passwords go to `.run/keys/mlflow.json`.
 ```bash
 PW=$(python -c "import json;print(json.load(open('.run/keys/mlflow.json'))['ask-fern'])")
 curl -s -u "ask-fern:$PW" http://127.0.0.1:5050/gateway/mlflow/v1/chat/completions -H "Content-Type: application/json" \
-  -d '{"model": "fern-fast", "max_tokens": 60, "messages": [{"role": "user", "content": "What time does the Leeds branch open?"}]}'
+  -d '{"model": "fern-fast", "max_tokens": 60, "messages": [{"role": "system", "content": "You are Fern, the help assistant of Fernhollow Bank."}, {"role": "user", "content": "What time does the Leeds branch open?"}]}'
 make lab CH=07 GW=mlflow
 ```
 
@@ -171,7 +171,7 @@ deletes it.
 make apisix-up
 KEY=$(grep ^APISIX_KEY_ASK_FERN .env | cut -d= -f2)
 curl -s http://127.0.0.1:9080/v1/chat/completions -H "apikey: $KEY" -H "Content-Type: application/json" \
-  -d '{"model": "fern-fast", "max_tokens": 60, "messages": [{"role": "user", "content": "What time does the Leeds branch open?"}]}'
+  -d '{"model": "fern-fast", "max_tokens": 60, "messages": [{"role": "system", "content": "You are Fern, the help assistant of Fernhollow Bank."}, {"role": "user", "content": "What time does the Leeds branch open?"}]}'
 make lab CH=08 GW=apisix
 ```
 

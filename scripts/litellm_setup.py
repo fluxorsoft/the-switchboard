@@ -50,6 +50,11 @@ def main():
             print(f"key {app}: created for team {alias} ({mask(k['key'])}), models {', '.join(key_models)}")
         elif app:
             print(f"key {app}: already there ({mask(keys[app])})")
+    # The limits Chapters 6 and 15 use, the same as the APISIX route file: the cards assistant may send 3 requests a
+    # minute, the mortgages team 2,000 tokens a minute. Set every time, so a second run changes nothing.
+    call("POST", "/key/update", {"key": keys["cards-assistant"], "rpm_limit": 3})
+    call("POST", "/team/update", {"team_id": "mortgages", "tpm_limit": 2000})
+    print("limits: cards-assistant 3 requests a minute, team mortgages 2,000 tokens a minute")
     KEYS.mkdir(parents=True, exist_ok=True)
     (KEYS / "litellm.json").write_text(json.dumps(keys, indent=2))
     print("saved the app keys in .run/keys/litellm.json")
