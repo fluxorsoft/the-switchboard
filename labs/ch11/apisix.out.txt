@@ -1,0 +1,11 @@
+run at 2026-11-28 12:38:43 UTC; python 3.12.10
+
+=== 1. A timeout: fern-slow gives the model 200 ms ===
+fern-slow                  502   0.51s  <html> <head><title>502 Bad Gateway</title></head> <body> <center><h1>502 Bad Gateway</h1></center> <hr><center>openresty</center> <p><em>Powered by <a href="https://apisix.apache.org/">APISIX</a>.</em></p></body> </html answered by  
+  APISIX has one timeout for the whole ai-proxy-multi plugin, so the backup gets 200 ms too
+
+=== 3. Streaming against waiting: the same 150-word answer, three times each ===
+  try 1: streamed: first words 0.72s, last 1.58s (8 chunks, 141 tokens); not streamed: everything at 1.37s (96 tokens)
+  try 2: streamed: first words 0.74s, last 1.18s (7 chunks, 103 tokens); not streamed: everything at 1.12s (165 tokens)
+  try 3: streamed: first words 1.07s, last 1.53s (7 chunks, 105 tokens); not streamed: everything at 1.51s (105 tokens)
+  median: the customer reads the first words after 0.74s when streamed, against 1.37s for the whole answer at once

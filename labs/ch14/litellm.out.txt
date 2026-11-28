@@ -1,0 +1,30 @@
+run at 2026-11-28 11:29:09 UTC; python 3.12.10
+
+=== Fernhollow's teams and app keys in LiteLLM ===
+  team cards          models: fern-fast, fern-backup
+  team customer-help  models: fern-fast, fern-backup, fern-embed, fern-broken, fern-split, fern-slow
+  team mortgages      models: fern-fast, fern-backup, fern-embed
+  team platform       models: no-default-models
+  key  mortgage-helper  team mortgages      models: fern-fast, fern-backup, fern-embed
+  key  cards-assistant  team cards          models: fern-fast, fern-backup
+  key  ask-fern         team customer-help  models: fern-fast, fern-backup, fern-embed, fern-broken, fern-split, fern-slow
+
+=== Each app tries fern-fast (chat) and fern-embed (embeddings) ===
+  ask-fern         chat 200   embed 200  
+  cards-assistant  chat 429   embed 429  Rate limit exceeded for api_key: 3d405fe2c823646687afbe68d06ebebaaa654cff082df8c46ed8033af
+  mortgage-helper  chat 200   embed 200  
+
+=== Block a key (a leaked key, say), then unblock it ===
+cards-assistant blocked    401   0.03s  Authentication Error, Key is blocked. Update via `/key/unblock` if you're an admin. 
+cards-assistant unblocked  429   0.03s  Rate limit exceeded for api_key: 3d405fe2.... Limit type: requests. Current limit: 3, Remaining: 0. Limit resets at: 2026-11-28 11:30:11 UTC 
+
+=== Rotate mortgage-helper's key ===
+  /key/regenerate: HTTP 500 Regenerating Virtual Keys is an Enterprise feature, You must be a LiteLLM Enterp
+  the open-source way instead: make a new key for the same app and team, move the app to it, delete the old one
+new key sk-Um8...          200   0.62s  fern-fast                    in    7 out    1  $0.0000046  | OK
+  delete the old key: HTTP 200
+old key sk-Mwo...          401   0.03s  Authentication Error, Invalid API key provided. 
+
+=== A key that expires by itself: 5 seconds ===
+at once                    200   1.33s  fern-fast                    in    7 out    1  $0.0000046  | OK
+7 s later                  401   0.02s  Authentication Error - Expired Key. Key Expiry time 2026-11-28 11:29:16.906000+00:00 and current time 2026-11-28 11:29:20.257181+00:00 

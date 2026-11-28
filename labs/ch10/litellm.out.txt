@@ -1,0 +1,16 @@
+run at 2026-11-28 11:25:27 UTC; python 3.12.10
+
+=== 1. The normal path: fern-fast answers ===
+fern-fast                  200   0.78s  fern-fast                    in   72 out   16  $0.0000616  | The Leeds branch opens at 9:00 AM, Monday to Friday.
+
+=== 2. A model failing on purpose: fern-broken, three times ===
+fern-broken 1              200   0.90s  gemini-3.1-flash-lite        in   72 out   22  $0.0000510  fallbacks tried 1, answered by group fern-backup | The Leeds branch opens at 9:30 am from Monday to Friday. It is closed on weekends.
+fern-broken 2              200   4.68s  gemini-3.1-flash-lite        in   72 out   27  $0.0000585  fallbacks tried 1, answered by group fern-backup | The Leeds branch opens at 9:00 AM, Monday to Friday. Please check our website or app for s
+fern-broken 3              200   1.33s  gemini-3.1-flash-lite        in   72 out   32  $0.0000660  fallbacks tried 1, answered by group fern-backup | The Leeds branch opens at 9:30 am. You can also check opening times in the Fernhollow Bank
+  the customer still got an answer; the failed first try cost about +0.55s against the normal call (no tokens: the 404 is free)
+
+=== 3. The same call with fallbacks switched off for this one request (what v0 would have shown) ===
+fern-broken, no fallback   429   0.05s  No deployments available for selected model, Try again in 5 seconds. All deployments for selected model are in cooldown. Passed model=fern-broken. pre-call-checks=False, cooldown_list=['72f225d9b8ea1acab7b9c75abb4c57796f 
+
+=== 4. Load balancing: fern-split, 12 calls, weights 3 (3.5 Flash-Lite) to 1 (3.1 Flash-Lite) ===
+  answered by: {'3.5-flash-lite': 9, '3.1-flash-lite': 3} (expected about 9 and 3)

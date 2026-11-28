@@ -1,0 +1,21 @@
+# Secrets and credentials: never commit these
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+!certs/README.md
+certs/*
+!certs/README.md
+application_default_credentials.json
+*credentials*.json
+*service-account*.json
+*-sa-key*.json
+token*.txt
+# Rendered files that hold a short-lived Google token, generated keys, run output
+.run/
+# Python
+.venv/
+__pycache__/
+*.pyc
+.ruff_cache/

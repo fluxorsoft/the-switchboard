@@ -1,0 +1,88 @@
+# Fernhollow Bank's LiteLLM gateway (v1.111.0). Apps ask for an alias; this file decides which Gemini model answers.
+# Credentials: Application Default Credentials (GOOGLE_APPLICATION_CREDENTIALS), no key file.
+model_list:
+  # Chapter 6: the primary chat model, on Vertex AI's global endpoint
+  - model_name: fern-fast
+    litellm_params:
+      model: vertex_ai/gemini-3.5-flash-lite
+      vertex_project: os.environ/GOOGLE_CLOUD_PROJECT
+      vertex_location: global
+  # The fallback when fern-fast fails
+  - model_name: fern-backup
+    litellm_params:
+      model: vertex_ai/gemini-3.1-flash-lite
+      vertex_project: os.environ/GOOGLE_CLOUD_PROJECT
+      vertex_location: global
+  # Embeddings, in London (europe-west2)
+  - model_name: fern-embed
+    litellm_params:
+      model: vertex_ai/gemini-embedding-001
+      vertex_project: os.environ/GOOGLE_CLOUD_PROJECT
+      vertex_location: europe-west2
+  # Chapter 10: broken on purpose. Gemini 3.5 Flash-Lite is not served in us-central1, so Vertex answers 404.
+  - model_name: fern-broken
+    litellm_params:
+      model: vertex_ai/gemini-3.5-flash-lite
+      vertex_project: os.environ/GOOGLE_CLOUD_PROJECT
+      vertex_location: us-central1
+  # Chapter 10: one alias, two models, three calls in four to the first (weighted load balancing)
+  - model_name: fern-split
+    litellm_params:
+      model: vertex_ai/gemini-3.5-flash-lite
+      vertex_project: os.environ/GOOGLE_CLOUD_PROJECT
+      vertex_location: global
+      weight: 3
+  - model_name: fern-split
+    litellm_params:
+      model: vertex_ai/gemini-3.1-flash-lite
+      vertex_project: os.environ/GOOGLE_CLOUD_PROJECT
+      vertex_location: global
+      weight: 1
+  # Chapter 11: fern-fast with a timeout far too short to answer in, so every call times out
+  - model_name: fern-slow
+    litellm_params:
+      model: vertex_ai/gemini-3.5-flash-lite
+      vertex_project: os.environ/GOOGLE_CLOUD_PROJECT
+      vertex_location: global
+      timeout: 0.2
+
+router_settings:
+  routing_strategy: simple-shuffle   # honours weight
+  num_retries: 0                     # Chapter 11 turns retries on per request
+  fallbacks:
+    - fern-fast: ["fern-backup"]
+    - fern-broken: ["fern-backup"]
+    - fern-slow: ["fern-backup"]
+
+litellm_settings:
+  drop_params: true
+  callbacks: ["prometheus"]          # /metrics for Prometheus (no licence needed)
+  # Chapter 12: a cache in the gateway's memory, off unless a request asks for it
+  cache: true
+  cache_params:
+    type: local
+    mode: default_off
+    ttl: 600
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  database_url: os.environ/DATABASE_URL
+  store_prompts_in_spend_logs: false # Chapter 19: what a bank must not keep
+
+guardrails:
+  # Chapter 16: Google Model Armor (template made by make armor-create). A request opts in with
+  # "guardrails": ["fern-armor"].
+  - guardrail_name: fern-armor
+    litellm_params:
+      guardrail: model_armor
+      mode: [pre_call, post_call]
+      template_id: switchboard-fern
+      project_id: os.environ/GOOGLE_CLOUD_PROJECT
+      location: europe-west2
+      default_on: false
+  # Chapter 17: Fernhollow's own check in Python, on for every request: no account or card numbers in or out.
+  - guardrail_name: fern-pii
+    litellm_params:
+      guardrail: fern_guard.FernAccountGuard
+      mode: [pre_call, post_call]
+      default_on: true

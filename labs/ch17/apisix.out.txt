@@ -1,0 +1,13 @@
+run at 2026-11-28 12:42:22 UTC; python 3.12.10
+
+=== Fernhollow's own check in apisix: on the way in ===
+clean                      200   0.83s  google/gemini-3.5-flash-lite in   72 out   16  $0.0000616  [passed, as it should] | Our Leeds branch opens at 9:00 AM, Monday to Saturday.
+sort code + account        400   0.06s  Blocked by fern-guard: remove account or card numbers and try again. [stopped, as it should] 
+card, spaces               400   0.09s  Blocked by fern-guard: remove account or card numbers and try again. [stopped, as it should] 
+card, no spaces            400   0.07s  Blocked by fern-guard: remove account or card numbers and try again. [stopped, as it should] 
+not a card (fails Luhn)    200   1.21s  google/gemini-3.5-flash-lite in   92 out   28  $0.0000976  [passed, as it should] | I cannot accept account or reference numbers. I cannot check the status of your item. Plea
+in an earlier message      400   0.27s  Blocked by fern-guard: remove account or card numbers and try again. [stopped, as it should] 
+
+=== On the way out ===
+answer                     200   1.05s  google/gemini-3.5-flash-lite in   41 out   19  $0.0000598  | 4111 1111 1111 1111
+  the Lua check runs in the access phase, before the model: it never sees the answer. Checking answers needs a body_filter function or a plugin that buffers the response (not built here)

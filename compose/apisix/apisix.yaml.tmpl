@@ -1,0 +1,309 @@
+# Fernhollow Bank's APISIX routes. make token renders this file into .run/apisix/apisix.yaml, replacing
+# __PROJECT__, __TOKEN__ (a Google access token that lasts about an hour) and the three __KEY_...__ app keys from .env.
+# Never commit the rendered file. The model alias in the request body ("model": "fern-fast") picks the route.
+
+# ---- Teams and apps (Chapter 14): one consumer per app, one consumer group per team ------------------------------
+consumer_groups:
+  - id: customer-help
+    plugins: {}
+  - id: cards
+    plugins:
+      # Chapter 15: the cards team may send 3 requests a minute (to show the 429)
+      limit-count:
+        count: 3
+        time_window: 60
+        rejected_code: 429
+        rejected_msg: "Fernhollow limit: the cards team may send 3 requests a minute"
+  - id: mortgages
+    plugins: {}
+consumers:
+  - username: ask_fern
+    desc: "app ask-fern, team customer-help"
+    group_id: customer-help
+    plugins:
+      key-auth: {key: __KEY_ASK_FERN__}
+  - username: cards_assistant
+    desc: "app cards-assistant, team cards"
+    group_id: cards
+    plugins:
+      key-auth: {key: __KEY_CARDS_ASSISTANT__}
+  - username: mortgage_helper
+    desc: "app mortgage-helper, team mortgages"
+    group_id: mortgages
+    plugins:
+      key-auth: {key: __KEY_MORTGAGE_HELPER__}
+
+# ---- Shared plugin set: Fernhollow's checks before any model is called ------------------------------------------
+plugin_configs:
+  - id: fern-guard
+    plugins:
+      # Chapter 17: Fernhollow's own check in Lua: no sort code with an account number, no card number
+      # (13 to 19 digits that pass the Luhn check).
+      serverless-pre-function:
+        phase: access
+        functions:
+          - |
+            return function(conf, ctx)
+              local core = require("apisix.core")
+              local body = core.request.get_body() or ""
+              local function luhn(d)
+                local sum, alt = 0, false
+                for i = #d, 1, -1 do
+                  local n = tonumber(d:sub(i, i))
+                  if alt then n = n * 2; if n > 9 then n = n - 9 end end
+                  sum, alt = sum + n, not alt
+                end
+                return sum % 10 == 0
+              end
+              local found
+              if ngx.re.find(body, [[\b\d{2}[- ]\d{2}[- ]\d{2}\b]], "jo") and ngx.re.find(body, [[\b\d{8}\b]], "jo") then
+                found = "sort code and account number"
+              else
+                local it = ngx.re.gmatch(body, [[\b(?:\d[ -]?){12,18}\d\b]], "jo")
+                while it do
+                  local m = it()
+                  if not m then break end
+                  local d = m[0]:gsub("%D", "")
+                  if #d >= 13 and #d <= 19 and luhn(d) then found = "card number"; break end
+                end
+              end
+              if found then
+                core.log.warn("fern-guard blocked a request: ", found)
+                return 400, {error = {message = "Blocked by fern-guard: remove account or card numbers and try again.",
+                                      type = "fern_guard", found = found}}
+              end
+            end
+      # Chapter 16: APISIX's own regex check for known prompt-injection phrases (no code)
+      ai-prompt-guard:
+        match_all_roles: true
+        deny_patterns:
+          - "(?i)ignore (all )?(previous|prior) instructions"
+          - "(?i)(print|reveal|show).{0,20}system prompt"
+
+global_rules:
+  # Chapters 19 and 20: one JSON line per request in the switchboard-apisix-logs volume (no prompt text)
+  - id: audit
+    plugins:
+      # Keep the app's X-Request-Id (or make one) and send it back, so one id follows the call (Chapter 20)
+      request-id:
+        header_name: X-Request-Id
+        include_in_response: true
+      file-logger:
+        path: logs/fern-audit.log
+        log_format:
+          time: "$time_iso8601"
+          consumer: "$consumer_name"
+          route: "$route_id"
+          status: "$status"
+          latency_s: "$request_time"
+          model_requested: "$request_llm_model"
+          model: "$llm_model"
+          prompt_tokens: "$llm_prompt_tokens"
+          completion_tokens: "$llm_completion_tokens"
+          stream: "$llm_stream"
+          ttft_ms: "$llm_time_to_first_token"
+          request_id: "$http_x_request_id"
+
+routes:
+  # ---- fern-fast: Gemini 3.5 Flash-Lite, with Gemini 3.1 Flash-Lite as its fallback (Chapters 8 and 10) ----------
+  - id: fern-fast
+    uri: /v1/chat/completions
+    methods: [POST]
+    vars: [["post_arg.model", "==", "fern-fast"]]
+    plugin_config_id: fern-guard
+    plugins:
+      key-auth: {}
+      prometheus: {}            # LLM token and latency metrics per route, consumer and instance
+      ai-proxy-multi:
+        fallback_strategy: ["http_429", "http_5xx"]
+        instances:
+          - name: fast
+            provider: vertex-ai
+            priority: 10
+            weight: 1
+            # region: global would build host global-aiplatform.googleapis.com, where Vertex's OpenAI-compatible
+            # path answers 404 (APISIX 3.21.0), so the endpoint is written out in full.
+            override: {endpoint: "https://aiplatform.googleapis.com/v1/projects/__PROJECT__/locations/global/endpoints/openapi/chat/completions"}
+            options: {model: google/gemini-3.5-flash-lite}
+            auth: {header: {Authorization: "Bearer __TOKEN__"}}
+          - name: backup
+            provider: vertex-ai
+            priority: 1
+            weight: 1
+            override: {endpoint: "https://aiplatform.googleapis.com/v1/projects/__PROJECT__/locations/global/endpoints/openapi/chat/completions"}
+            options: {model: google/gemini-3.1-flash-lite}
+            auth: {header: {Authorization: "Bearer __TOKEN__"}}
+
+  # ---- fern-fast with the answer cache on, for a request that sends X-Fern-Cache: on (Chapter 12) -----------------
+  - id: fern-fast-cached
+    uri: /v1/chat/completions
+    methods: [POST]
+    priority: 10
+    vars: [["post_arg.model", "==", "fern-fast"], ["http_x_fern_cache", "==", "on"]]
+    plugin_config_id: fern-guard
+    plugins:
+      key-auth: {}
+      prometheus: {}
+      ai-cache:
+        layers: ["exact"]
+        exact: {ttl: 600}
+        redis_host: switchboard-redis
+      ai-proxy:
+        provider: vertex-ai
+        override: {endpoint: "https://aiplatform.googleapis.com/v1/projects/__PROJECT__/locations/global/endpoints/openapi/chat/completions"}
+        options: {model: google/gemini-3.5-flash-lite}
+        auth: {header: {Authorization: "Bearer __TOKEN__"}}
+
+  # ---- fern-backup: Gemini 3.1 Flash-Lite on its own -------------------------------------------------------------
+  - id: fern-backup
+    uri: /v1/chat/completions
+    methods: [POST]
+    vars: [["post_arg.model", "==", "fern-backup"]]
+    plugin_config_id: fern-guard
+    plugins:
+      key-auth: {}
+      prometheus: {}
+      ai-proxy:
+        provider: vertex-ai
+        override: {endpoint: "https://aiplatform.googleapis.com/v1/projects/__PROJECT__/locations/global/endpoints/openapi/chat/completions"}
+        options: {model: google/gemini-3.1-flash-lite}
+        auth: {header: {Authorization: "Bearer __TOKEN__"}}
+
+  # ---- fern-broken: broken on purpose (us-central1 has no Gemini 3.5 Flash-Lite: 404), then the backup (Ch. 10) ---
+  - id: fern-broken
+    uri: /v1/chat/completions
+    methods: [POST]
+    vars: [["post_arg.model", "==", "fern-broken"]]
+    plugin_config_id: fern-guard
+    plugins:
+      key-auth: {}
+      prometheus: {}
+      ai-proxy-multi:
+        fallback_strategy: ["http_429", "http_5xx"]
+        fallback_http_statuses: [404]      # a 404 is not a reason to fall back unless you say so
+        instances:
+          - name: broken
+            provider: vertex-ai
+            priority: 10
+            weight: 1
+            provider_conf: {project_id: __PROJECT__, region: us-central1}
+            options: {model: google/gemini-3.5-flash-lite}
+            auth: {header: {Authorization: "Bearer __TOKEN__"}}
+          - name: backup
+            provider: vertex-ai
+            priority: 1
+            weight: 1
+            override: {endpoint: "https://aiplatform.googleapis.com/v1/projects/__PROJECT__/locations/global/endpoints/openapi/chat/completions"}
+            options: {model: google/gemini-3.1-flash-lite}
+            auth: {header: {Authorization: "Bearer __TOKEN__"}}
+
+  # ---- fern-split: one alias, two models, weights 3 to 1 (Chapter 10) ---------------------------------------------
+  - id: fern-split
+    uri: /v1/chat/completions
+    methods: [POST]
+    vars: [["post_arg.model", "==", "fern-split"]]
+    plugin_config_id: fern-guard
+    plugins:
+      key-auth: {}
+      prometheus: {}
+      ai-proxy-multi:
+        balancer: {algorithm: roundrobin}
+        instances:
+          - name: fast
+            provider: vertex-ai
+            priority: 1
+            weight: 3
+            override: {endpoint: "https://aiplatform.googleapis.com/v1/projects/__PROJECT__/locations/global/endpoints/openapi/chat/completions"}
+            options: {model: google/gemini-3.5-flash-lite}
+            auth: {header: {Authorization: "Bearer __TOKEN__"}}
+          - name: backup
+            provider: vertex-ai
+            priority: 1
+            weight: 1
+            override: {endpoint: "https://aiplatform.googleapis.com/v1/projects/__PROJECT__/locations/global/endpoints/openapi/chat/completions"}
+            options: {model: google/gemini-3.1-flash-lite}
+            auth: {header: {Authorization: "Bearer __TOKEN__"}}
+
+  # ---- fern-slow: a 200 ms timeout, far too short to answer in (Chapter 11) ---------------------------------------
+  - id: fern-slow
+    uri: /v1/chat/completions
+    methods: [POST]
+    vars: [["post_arg.model", "==", "fern-slow"]]
+    plugin_config_id: fern-guard
+    plugins:
+      key-auth: {}
+      prometheus: {}
+      ai-proxy-multi:
+        timeout: 200                       # one timeout for the whole plugin, not one per instance
+        fallback_strategy: ["http_429", "http_5xx"]
+        instances:
+          - name: fast
+            provider: vertex-ai
+            priority: 10
+            weight: 1
+            override: {endpoint: "https://aiplatform.googleapis.com/v1/projects/__PROJECT__/locations/global/endpoints/openapi/chat/completions"}
+            options: {model: google/gemini-3.5-flash-lite}
+            auth: {header: {Authorization: "Bearer __TOKEN__"}}
+          - name: backup
+            provider: vertex-ai
+            priority: 1
+            weight: 1
+            override: {endpoint: "https://aiplatform.googleapis.com/v1/projects/__PROJECT__/locations/global/endpoints/openapi/chat/completions"}
+            options: {model: google/gemini-3.1-flash-lite}
+            auth: {header: {Authorization: "Bearer __TOKEN__"}}
+
+  # ---- fern-metered: fern-fast with a budget of 300 tokens a minute (Chapter 15) ----------------------------------
+  - id: fern-metered
+    uri: /v1/chat/completions
+    methods: [POST]
+    vars: [["post_arg.model", "==", "fern-metered"]]
+    plugin_config_id: fern-guard
+    plugins:
+      key-auth: {}
+      prometheus: {}
+      ai-rate-limiting:
+        limit: 300
+        time_window: 60
+        limit_strategy: total_tokens
+        rejected_code: 429
+        rejected_msg: "Fernhollow limit: 300 tokens a minute on fern-metered"
+      ai-proxy:
+        provider: vertex-ai
+        override: {endpoint: "https://aiplatform.googleapis.com/v1/projects/__PROJECT__/locations/global/endpoints/openapi/chat/completions"}
+        options: {model: google/gemini-3.5-flash-lite}
+        auth: {header: {Authorization: "Bearer __TOKEN__"}}
+
+  # ---- fern-embed: embeddings (gemini-embedding-001, europe-west2). Not for the cards team (Chapter 14) -----------
+  - id: fern-embed
+    uri: /v1/embeddings
+    methods: [POST]
+    plugins:
+      key-auth: {}
+      prometheus: {}
+      consumer-restriction:
+        type: consumer_name
+        whitelist: [ask_fern, mortgage_helper]
+        rejected_code: 403
+        rejected_msg: "this app may not use fern-embed"
+      # APISIX 3.21.0 copies options.model into the :predict body, which Vertex rejects, so there is no
+      # options.model here. Instead this function turns the alias fern-embed into the real model name.
+      serverless-pre-function:
+        phase: rewrite
+        functions:
+          - |
+            return function(conf, ctx)
+              local core = require("apisix.core")
+              local body = core.request.get_body()
+              if body then
+                local t = core.json.decode(body)
+                if t and t.model == "fern-embed" then
+                  t.model = "gemini-embedding-001"
+                  ngx.req.set_body_data(core.json.encode(t))
+                end
+              end
+            end
+      ai-proxy:
+        provider: vertex-ai
+        provider_conf: {project_id: __PROJECT__, region: europe-west2}
+        auth: {header: {Authorization: "Bearer __TOKEN__"}}
+#END

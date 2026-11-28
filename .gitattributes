@@ -1,0 +1,16 @@
+# Shell scripts, the Makefile, YAML and the env file keep Unix line endings even when cloned on Windows,
+# or bash stops with "$'\r': command not found" and containers read stray carriage returns.
+*.sh          text eol=lf
+Makefile      text eol=lf
+*.env         text eol=lf
+.env.example  text eol=lf
+*.yaml        text eol=lf
+*.yml         text eol=lf
+*.tmpl        text eol=lf
+*.lua         text eol=lf
+*.py          text eol=lf
+*.sql         text eol=lf
+*.json        text eol=lf
+Dockerfile    text eol=lf
+*.ps1         text eol=crlf
+*.png         binary

@@ -1,0 +1,15 @@
+run at 2026-11-28 12:10:24 UTC; python 3.12.10
+
+=== The same five calls through mlflow ===
+1 chat fern-fast           200   3.63s  gemini-3.5-flash-lite        in   72 out   23  $0.0000791  | The Leeds branch opens at nine o'clock in the morning on weekdays. It is closed on Saturda
+2 stream fern-fast         200   1.69s  gemini-3.5-flash-lite        in   72 out   24  $0.0000816  first words 1.53s, 4 chunks, usage in stream: yes | You can freeze your card instantly in the Fernhollow Bank app. You can also call us to rep
+3 embed fern-embed         200   5.80s  3072 numbers, tokens reported: None
+4 fern-broken (fallback)   200   4.60s  gemini-3.1-flash-lite        in   72 out   36  $0.0000720  | The Leeds branch opens at 9:00 am on weekdays. It is closed on weekends. You can check our
+5 no credentials           401   0.03s  You are not authenticated. Please see https://www.mlflow.org/docs/latest/auth/index.html#authenticating-to-mlflow on how to authenticate. 
+
+=== Result ===
+  chat                                   PASS
+  streaming                              PASS
+  embeddings                             PASS
+  fallback                               PASS
+  refuses a caller with no credentials   PASS

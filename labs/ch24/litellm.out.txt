@@ -1,0 +1,18 @@
+run at 2026-11-28 11:42:29 UTC; python 3.12.10
+
+=== 1. Traffic: Ask Fern's customers, the cards assistant and the mortgage helper ===
+  ask-fern                 HTTP 200: 7
+  ask-fern                 HTTP 400: 3
+  ask-fern (fern-broken)   HTTP 200: 1
+  cards-assistant          HTTP 200: 2
+  cards-assistant          HTTP 400: 1
+  mortgage-helper          HTTP 200: 2
+
+=== 2. The bird's-eye numbers (today, from LiteLLM_SpendLogs), as the dashboard shows them ===
+  team           calls failed  guardrail blocks        USD  p95 ms
+  customer-help    183     58                17   0.013737    1390
+  cards             23     11                 1   0.000262    3296
+  mortgages         14      2                 0   0.000801    1093
+                     8      8                 0   0.000000       -
+  calls answered by a fallback today: 12
+  model deployments cooled down since the gateway started (Prometheus): 1

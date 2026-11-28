@@ -1,0 +1,15 @@
+run at 2026-11-28 12:38:22 UTC; python 3.12.10
+
+=== The same five calls through apisix ===
+1 chat fern-fast           200   0.75s  google/gemini-3.5-flash-lite in   72 out   16  $0.0000616  | The Leeds branch opens at 9:00 AM, Monday to Friday.
+2 stream fern-fast         200   0.76s  google/gemini-3.5-flash-lite in   72 out   22  $0.0000766  first words 0.58s, 4 chunks, usage in stream: yes | Open the Fernhollow Bank app to freeze your card immediately. You can also call us to repo
+3 embed fern-embed         200   0.51s  3072 numbers, tokens reported: 8
+4 fern-broken (fallback)   200   1.40s  google/gemini-3.1-flash-lite in   72 out   22  $0.0000510  | The Leeds branch opens at 9:30 am, Monday to Friday. It is closed on weekends.
+5 no credentials           401   0.07s  Missing API key in request 
+
+=== Result ===
+  chat                                   PASS
+  streaming                              PASS
+  embeddings                             PASS
+  fallback                               PASS
+  refuses a caller with no credentials   PASS

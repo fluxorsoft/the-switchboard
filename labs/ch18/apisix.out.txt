@@ -1,0 +1,42 @@
+run at 2026-11-28 12:42:27 UTC; python 3.12.10
+
+=== 1. Network: what listens, and where ===
+  [PASS] switchboard-apisix ports bound to 127.0.0.1 only: 127.0.0.1:9080/tcp, 127.0.0.1:9091/tcp
+  [PASS] switchboard-redis ports bound to 127.0.0.1 only: no port on the laptop
+  [PASS] switchboard-postgres ports bound to 127.0.0.1 only: no port on the laptop
+  [PASS] switchboard-prometheus ports bound to 127.0.0.1 only: 127.0.0.1:9090/tcp
+  [PASS] switchboard-grafana ports bound to 127.0.0.1 only: 127.0.0.1:3000/tcp
+
+=== 2. Containers: limits, images, users ===
+  [PASS] switchboard-apisix has a memory limit: 384 MiB
+  [PASS] switchboard-apisix image pinned to a version: apache/apisix:3.21.0-debian
+  [INFO] switchboard-apisix runs as uid 636
+  [PASS] switchboard-redis has a memory limit: 64 MiB
+  [PASS] switchboard-redis image pinned to a version: redis:8.8.4-alpine
+  [INFO] switchboard-redis runs as uid 0 (root inside the container)
+  [PASS] switchboard-postgres has a memory limit: 256 MiB
+  [PASS] switchboard-postgres image pinned to a version: postgres:16.11
+  [INFO] switchboard-postgres runs as uid 0 (root inside the container)
+  [PASS] switchboard-prometheus has a memory limit: 160 MiB
+  [PASS] switchboard-prometheus image pinned to a version: prom/prometheus:v3.16.0
+  [INFO] switchboard-prometheus runs as uid 65534
+  [PASS] switchboard-grafana has a memory limit: 320 MiB
+  [PASS] switchboard-grafana image pinned to a version: grafana/grafana:13.2.7
+  [INFO] switchboard-grafana runs as uid 472
+  [INFO] apache/apisix:3.21.0-debian is the digest ["apache/apisix@sha256:1741a8e1186e5c39ea10e6b4fb3e682534d1705efb8328195de5b41ad0657380"]: a tag can be moved, a digest cannot
+
+=== 3. The Google credential ===
+  [PASS] APISIX has no credential file mounted (it gets a short-lived token)
+  [PASS] the rendered route file with the token is ignored by Git: .run/apisix/apisix.yaml
+  [PASS] no credential file in the repository
+
+=== 4. Admin surfaces ===
+  [PASS] the Admin API (port 9180) is not listening: enable_admin: false
+  [PASS] a call without a key is refused: HTTP 401
+
+=== 5. Secrets kept out of Git ===
+  [PASS] .env is not tracked
+  [PASS] .run/ (keys, rendered token) is not tracked
+  [PASS] no secret from .env appears in a tracked file
+
+0 failed. Not covered on a laptop: TLS in front of the gateway, network policy, who may change the config (Ch. 28)

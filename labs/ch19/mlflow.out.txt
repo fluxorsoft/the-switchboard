@@ -1,0 +1,14 @@
+run at 2026-11-28 12:19:48 UTC; python 3.12.10
+
+=== Two calls: one clean, one carrying a fake card number ===
+clean                      200   1.76s  gemini-3.5-flash-lite        in   72 out   20  $0.0000716  | The Leeds branch opens at nine in the morning on weekdays. It is closed on Saturdays and S
+card number                200   1.43s  gemini-3.5-flash-lite        in   93 out   24  $0.0000879  | I cannot check card statuses or handle card numbers. Please call the bank or use the app f
+
+=== What MLflow kept: a trace per call, in the experiment gateway/fern-fast ===
+  trace tr-7e0bfc3ef53...: state OK, 1.246s 
+      tokens {"input_tokens": 93, "output_tokens": 24, "total_tokens": 117}, cost {"input_cost": 2.7899999999999997e-05, "output_cost": 6.000000000000001e-05, "total_cost": 8.790000000000001e-05}
+      request preview: My card number is 4111 1111 1111 1111. Is it blocked?
+  trace tr-70532c496a8...: state OK, 1.565s 
+      tokens {"input_tokens": 72, "output_tokens": 20, "total_tokens": 92}, cost {"input_cost": 2.16e-05, "output_cost": 5e-05, "total_cost": 7.16e-05}
+      request preview: What time does the Leeds branch open?
+  MLflow keeps the request and the answer in the trace (its preview and its spans): the prompt text is stored. A bank must decide who may read the experiment, and how long traces are kept

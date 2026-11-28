@@ -1,0 +1,39 @@
+run at 2026-11-28 12:21:57 UTC; python 3.12.10
+
+=== 1. Network: what listens, and where ===
+  [PASS] switchboard-mlflow ports bound to 127.0.0.1 only: 127.0.0.1:5000/tcp
+  [PASS] switchboard-postgres ports bound to 127.0.0.1 only: no port on the laptop
+  [PASS] switchboard-prometheus ports bound to 127.0.0.1 only: 127.0.0.1:9090/tcp
+  [PASS] switchboard-grafana ports bound to 127.0.0.1 only: 127.0.0.1:3000/tcp
+
+=== 2. Containers: limits, images, users ===
+  [PASS] switchboard-mlflow has a memory limit: 768 MiB
+  [PASS] switchboard-mlflow image pinned to a version: switchboard-mlflow:3.18.0
+  [INFO] switchboard-mlflow runs as uid 0 (root inside the container)
+  [PASS] switchboard-postgres has a memory limit: 256 MiB
+  [PASS] switchboard-postgres image pinned to a version: postgres:16.11
+  [INFO] switchboard-postgres runs as uid 0 (root inside the container)
+  [PASS] switchboard-prometheus has a memory limit: 160 MiB
+  [PASS] switchboard-prometheus image pinned to a version: prom/prometheus:v3.16.0
+  [INFO] switchboard-prometheus runs as uid 65534
+  [PASS] switchboard-grafana has a memory limit: 320 MiB
+  [PASS] switchboard-grafana image pinned to a version: grafana/grafana:13.2.7
+  [INFO] switchboard-grafana runs as uid 472
+  [INFO] switchboard-mlflow:3.18.0 is the digest []: a tag can be moved, a digest cannot
+
+=== 3. The Google credential ===
+  [PASS] ADC file mounted read-only: RW false
+  [PASS] only the one file, not the gcloud folder
+  [PASS] no credential file in the repository
+
+=== 4. Admin surfaces ===
+  [PASS] the gateway's admin API needs a login: HTTP 401 without one
+  [PASS] an app user cannot see the provider secrets: HTTP 200, 0 secrets listed
+  [PASS] the KEK passphrase is set (not MLflow's built-in development default)
+
+=== 5. Secrets kept out of Git ===
+  [PASS] .env is not tracked
+  [PASS] .run/ (keys, rendered token) is not tracked
+  [PASS] no secret from .env appears in a tracked file
+
+0 failed. Not covered on a laptop: TLS in front of the gateway, network policy, who may change the config (Ch. 28)

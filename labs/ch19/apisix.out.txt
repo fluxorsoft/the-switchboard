@@ -1,0 +1,12 @@
+run at 2026-11-28 12:43:32 UTC; python 3.12.10
+
+=== Two calls: one clean, one carrying a fake card number ===
+clean                      200   0.84s  google/gemini-3.5-flash-lite in   72 out   16  $0.0000616  | Our Leeds branch opens at 9:00 AM, Monday to Friday.
+card number                400   0.04s  Blocked by fern-guard: remove account or card numbers and try again. 
+
+=== What APISIX wrote: one JSON line per call in logs/fern-audit.log (file-logger) ===
+  {"time": "2026-11-28T12:43:33+00:00", "route_id": "fern-fast", "prompt_tokens": 72, "consumer": "ask_fern", "completion_tokens": 16, "status": 200, "ttft_ms": 810, "latency_s": 0.811, "route": "fern-fast", "request_id": "fern-ffaf8e99-clean", "model_requested": "fern-fast", "stream": "false", "model": "google/gemini-3.5-flash-lite"}
+  {"time": "2026-11-28T12:43:33+00:00", "route_id": "fern-fast", "prompt_tokens": "0", "consumer": "ask_fern", "completion_tokens": "0", "status": 400, "ttft_ms": "0", "latency_s": 0, "route": "fern-fast", "request_id": "fern-ffaf8e99-card", "model_requested": "", "stream": "false", "model": ""}
+  the log format names its fields, so no prompt text is written; the ai-proxy token counts are there
+
+=== Prometheus: the APISIX LLM metrics ===

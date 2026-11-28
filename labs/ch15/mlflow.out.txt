@@ -1,0 +1,3 @@
+run at 2026-11-28 12:11:33 UTC; python 3.12.10
+MLflow 3.18.0's AI Gateway has no request or token rate limits (only budgets in US dollars: Chapter 21).
+Put a gateway with limits in front of it, or use budgets.

@@ -1,0 +1,57 @@
+# MLflow 3.18.0: the tracking server with its AI Gateway (Chapter 7). Start it with make mlflow-up.
+# The gateway's job runners are switched off (MLFLOW_SERVER_ENABLE_JOB_EXECUTION=false): they need about 100 MB
+# each and the gateway uses none of them. Users are on (--app-name basic-auth): no caller gets in without a login.
+services:
+  mlflow:
+    build:
+      context: ..
+      dockerfile: compose/mlflow/Dockerfile
+    image: switchboard-mlflow:3.18.0
+    container_name: switchboard-mlflow
+    command: >-
+      mlflow server --host 0.0.0.0 --port 5000 --workers 1 --app-name basic-auth
+      --backend-store-uri postgresql+psycopg2://switchboard:${POSTGRES_PASSWORD}@switchboard-postgres:5432/mlflow
+      --default-artifact-root /mlartifacts
+      --allowed-hosts localhost:${MLFLOW_PORT:-5050},127.0.0.1:${MLFLOW_PORT:-5050},switchboard-mlflow:5000,localhost:5000
+    environment:
+      GOOGLE_APPLICATION_CREDENTIALS: /secrets/adc.json
+      SSL_CERT_FILE: /certs/ca-bundle.pem
+      REQUESTS_CA_BUNDLE: /certs/ca-bundle.pem
+      MLFLOW_CRYPTO_KEK_PASSPHRASE: ${MLFLOW_KEK_PASSPHRASE:?set MLFLOW_KEK_PASSPHRASE in .env}
+      MLFLOW_SERVER_ENABLE_JOB_EXECUTION: "false"
+      MLFLOW_AUTH_CONFIG_PATH: /app/fern/basic_auth.ini
+      MLFLOW_AUTH_ADMIN_PASSWORD: ${MLFLOW_ADMIN_PASSWORD:?set MLFLOW_ADMIN_PASSWORD in .env}
+      # Chapter 17: the LLM-judge guardrail calls the gateway from inside the server, as this low-rights user
+      # (scripts/mlflow_setup.py lets it use fern-backup only)
+      # ... and reaches the gateway at this address (otherwise it uses the container's IP, which --allowed-hosts refuses)
+      MLFLOW_GATEWAY_URI: http://localhost:5000
+      MLFLOW_TRACKING_USERNAME: fern-judge
+      MLFLOW_TRACKING_PASSWORD: ${MLFLOW_JUDGE_PASSWORD:?set MLFLOW_JUDGE_PASSWORD in .env}
+      MLFLOW_FLASK_SERVER_SECRET_KEY: ${MLFLOW_KEK_PASSPHRASE}
+      MLFLOW_DISABLE_TELEMETRY: "true"
+      DO_NOT_TRACK: "true"
+    volumes:
+      - ./mlflow/basic_auth.ini:/app/fern/basic_auth.ini:ro
+      - ${ADC_FILE:?set ADC_FILE in .env}:/secrets/adc.json:ro
+      - ../certs/ca-bundle.pem:/certs/ca-bundle.pem:ro
+      - switchboard-mlflow-auth:/mlflow-auth
+      - switchboard-mlflow-artifacts:/mlartifacts
+    ports:
+      - "127.0.0.1:${MLFLOW_PORT:-5050}:5000"
+    mem_limit: 768m
+    depends_on:
+      postgres: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request;urllib.request.urlopen('http://127.0.0.1:5000/health')\""]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    networks: [switchboard-net]
+    restart: unless-stopped
+
+volumes:
+  switchboard-mlflow-auth:
+    name: switchboard-mlflow-auth
+  switchboard-mlflow-artifacts:
+    name: switchboard-mlflow-artifacts

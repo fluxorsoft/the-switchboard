@@ -1,0 +1,20 @@
+run at 2026-11-28 12:11:15 UTC; python 3.12.10
+
+=== Fernhollow's app users in MLflow, and what each may use ===
+  user ask-fern: HTTP 200, admin False
+  user cards-assistant: HTTP 200, admin False
+  user mortgage-helper: HTTP 200, admin False
+
+=== Each app tries fern-fast (chat) and fern-embed (embeddings) ===
+  ask-fern         chat 200   embed 200  
+  cards-assistant  chat 200   embed 403  Permission denied
+  mortgage-helper  chat 200   embed 200  
+
+=== A wrong password, and no login ===
+wrong password             401   0.02s  You are not authenticated. Please see https://www.mlflow.org/docs/latest/auth/index.html#authenticating-to-mlflow on how to authenticate. 
+no login                   401   0.02s  You are not authenticated. Please see https://www.mlflow.org/docs/latest/auth/index.html#authenticating-to-mlflow on how to authenticate. 
+
+=== Rotate cards-assistant's password ===
+  update-password: HTTP 200
+old password               401   0.26s  You are not authenticated. Please see https://www.mlflow.org/docs/latest/auth/index.html#authenticating-to-mlflow on how to authenticate. 
+new password               200   1.66s  gemini-3.5-flash-lite        in    7 out    1  $0.0000046  | OK

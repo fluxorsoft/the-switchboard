@@ -1,0 +1,16 @@
+run at 2026-11-28 12:44:56 UTC; python 3.12.10
+
+=== Cost per consumer from APISIX's own log lines (tokens per call) x list prices ===
+  ask_fern           gemini-3.1-flash-lite      26 calls, tokens in   1496 out   625  $0.001311
+  ask_fern           gemini-3.5-flash-lite      65 calls, tokens in   3567 out  1688  $0.005290
+  ask_fern           gemini-embedding-001        3 calls, tokens in     23 out     0  $0.000003
+  cards_assistant    gemini-3.5-flash-lite       6 calls, tokens in     42 out     6  $0.000028
+  mortgage_helper    gemini-3.5-flash-lite       1 calls, tokens in      7 out     1  $0.000005
+  mortgage_helper    gemini-embedding-001        1 calls, tokens in      7 out     0  $0.000001
+  total $0.006638. APISIX counts tokens but has no price table: the prices live outside the gateway,
+  a cached answer (ai-cache HIT) is logged with 0 tokens and no model, so it adds nothing here, as it should
+
+=== The same tokens in Prometheus (counters restart at zero when APISIX restarts) ===
+  prompt tokens in the last day, consumer ask_fern: 3412
+  prompt tokens in the last day, consumer cards_assistant: 30
+  prompt tokens in the last day, consumer mortgage_helper: 0

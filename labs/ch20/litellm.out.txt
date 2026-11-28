@@ -1,0 +1,24 @@
+run at 2026-11-28 11:37:12 UTC; python 3.12.10
+
+=== 1. One id from the app, through a fallback ===
+fern-broken                200   2.45s  gemini-3.1-flash-lite        in   72 out   22  $0.0000510  id back: fern-39cb7041-fallback | The Leeds branch opens at 9:30 am, Monday to Friday. It is closed on weekends.
+  log rows with that id: 1; status success, asked for fern-broken, answered by fern-backup (vertex_ai/gemini-3.1-flash-lite), fallbacks 1
+  one client request is one row, with the id the app sent: the failed first try is counted in attempted_fallbacks, not as a row of its own
+
+=== 2. Who asked what today, per app and team (from LiteLLM_SpendLogs) ===
+  app (key)              team           calls   ok  400s tokens in    out        USD  avg ms
+  ask-fern               customer-help    139   88    33      7085   3744   0.010934     854
+  cards-assistant        cards             15    7     0       203     47   0.000023     810
+  mortgage-helper        mortgages          7    6     0      1586     39   0.000571     444
+  ask-fern-demo-5s       customer-help      4    2     0        14      2   0.000009     944
+  (no key)                                  4    0     0         0      0   0.000000       -
+
+=== 3. The guardrail verdict on every call (metadata.guardrail_information) ===
+  fern-39cb7041-verdict-0: success  fern-pii ["pre_call", "post_call"] -> ["success", "success"]
+  fern-39cb7041-verdict-1: failure  fern-pii ["pre_call"] -> ["guardrail_intervened"]
+  fern-39cb7041-verdict-2: success  fern-pii ["pre_call", "post_call"] -> ["success", "success"]
+  a pass is recorded as well as a block, so the log proves the check ran on every call
+
+=== 4. The records survive the gateway being rebuilt ===
+  rows before: 172. Removing the LiteLLM container and making a new one (make litellm-up) ...
+  new container up after 43s; rows after: 172 (kept in PostgreSQL, volume switchboard-pgdata)

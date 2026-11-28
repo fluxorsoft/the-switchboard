@@ -1,0 +1,12 @@
+# Microsoft Presidio's analyzer (Chapter 16): an open-source detector of personal data, used on its own to compare
+# it with Model Armor and Fernhollow's own check on the same prompts. It loads a spaCy English model, so it needs
+# about 1 GB of memory; start it with no gateway running (make presidio-up stops the gateways).
+services:
+  presidio:
+    image: mcr.microsoft.com/presidio-analyzer:2.2.362
+    container_name: switchboard-presidio
+    ports:
+      - "127.0.0.1:5002:3000"
+    mem_limit: 1280m
+    networks: [switchboard-net]
+    restart: "no"

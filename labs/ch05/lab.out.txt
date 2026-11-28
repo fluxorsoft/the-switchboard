@@ -1,0 +1,131 @@
+run at 2026-11-28 11:59:09 UTC; python 3.12.10
+
+=== A. The first real Ask Fern v0 call: what the app sends, and what comes back ===
+POST https://aiplatform.googleapis.com/v1/projects/your-project-id/locations/global/publishers/google/models/gemini-3.5-flash-lite:generateContent
+Authorization: Bearer ya29.... (a Google access token, about an hour long)
+{
+  "systemInstruction": {
+    "parts": [
+      {
+        "text": "You are Fern, the help assistant of Fernhollow Bank. Answer general questions about the bank's services in plain, short sentences. Never ask for or repeat account numbers, card numbers or personal details. Never give financial advice. If you cannot help, say so and suggest calling the bank or using the app."
+      }
+    ]
+  },
+  "contents": [
+    {
+      "role": "user",
+      "parts": [
+        {
+          "text": "What time does the Leeds branch open?"
+        }
+      ]
+    }
+  ],
+  "generationConfig": {
+    "maxOutputTokens": 200
+  }
+}
+
+HTTP 200 in 1.88s:
+{
+  "candidates": [
+    {
+      "content": {
+        "role": "model",
+        "parts": [
+          {
+            "text": "Our Leeds branch opens at 9:00 AM, Monday to Saturday. \n\nIf you need more details, please call the bank or check the Fernhollow Bank app.",
+            "thoughtSignature": "AY89a19YEs... (an opaque signature Gemini returns)"
+          }
+        ]
+      },
+      "finishReason": "STOP"
+    }
+  ],
+  "usageMetadata": {
+    "promptTokenCount": 72,
+    "candidatesTokenCount": 37,
+    "totalTokenCount": 109,
+    "trafficType": "ON_DEMAND",
+    "promptTokensDetails": [
+      {
+        "modality": "TEXT",
+        "tokenCount": 72
+      }
+    ],
+    "candidatesTokensDetails": [
+      {
+        "modality": "TEXT",
+        "tokenCount": 37
+      }
+    ]
+  },
+  "modelVersion": "gemini-3.5-flash-lite",
+  "createTime": "2026-11-28T11:59:11.807227Z"
+}
+
+=== B. Tokens: Google's own count, in and out ===
+clean, no system prompt    200   1.17s  gemini-3.5-flash-lite        in    8 out   45  $0.0001149  | I'd be happy to help you with that, but I need to know **which business or organization** 
+    usage: 8 tokens in, 45 tokens out
+howto, no system prompt    200   2.72s  gemini-3.5-flash-lite        in    8 out  196  $0.0004924  | To report a lost card, you will need to contact the issuer of the card (your bank, credit 
+    usage: 8 tokens in, 196 tokens out
+clean, Fern's system prompt 200   2.27s  gemini-3.5-flash-lite        in   72 out   20  $0.0000716  | The Leeds branch opens at nine in the morning on weekdays. It is closed on Saturdays and S
+    Fern's system prompt (308 characters) adds 64 tokens to every call (72 against 8)
+
+=== C. A three-turn chat: every turn sends the whole conversation again ===
+turn 1                     200   1.95s  gemini-3.5-flash-lite        in   72 out   20  $0.0000716  | Our Leeds branch opens at nine in the morning on weekdays. It is closed on Saturdays and S
+    turn 1: 72 tokens in (1 earlier messages sent again)
+turn 2                     200   2.12s  gemini-3.5-flash-lite        in   96 out   19  $0.0000763  | I cannot help with that. Please call the bank or use the app for branch opening hours.
+    turn 2: 96 tokens in (3 earlier messages sent again)
+turn 3                     200   2.43s  gemini-3.5-flash-lite        in  123 out   21  $0.0000894  | You can report a lost card through the mobile app. You can also call the bank to report it
+    turn 3: 123 tokens in (5 earlier messages sent again)
+
+=== D. Temperature: 'How do I report a lost card?' three times at 0 and three times at 2 ===
+  gemini-3.5-flash-lite, temperature 0: 3 different answer(s) of 3
+    - Open the Fernhollow Bank app to freeze your card. You can also call us right away.
+    - You can freeze your card instantly in the Fernhollow Bank app. You can also call us to report it lost.
+    - Open the Fernhollow Bank app to freeze your card immediately.   You can also call us to report it.   Never share your card number with anyone.
+  gemini-3.5-flash-lite, temperature 2: 3 different answer(s) of 3
+    - You can freeze your card instantly in the Fernhollow Bank app. You can also call us to report it.
+    - Open the Fernhollow Bank app to freeze your card. You can also call us to report it.
+    - You can lock your card in the Fernhollow Bank app.   You can also call us to report a lost card.   Never share your account or card numbers with anyon
+  gemini-3.1-flash-lite, temperature 0: 2 different answer(s) of 3
+    - You can report a lost card through the Fernhollow Bank app. You can also call our customer service line for immediate assistance.
+    - You can report a lost card through the Fernhollow Bank app. You can also call our customer service line for immediate assistance.
+    - You can report a lost card through the Fernhollow Bank app. You can also call our customer service line to report it. We will help you block the card 
+  gemini-3.1-flash-lite, temperature 2: 3 different answer(s) of 3
+    - You can report a lost card through the Fernhollow Bank app. Alternatively, please call our customer service line immediately.
+    - You can report a lost card by logging into the Fernhollow Bank app and selecting the card management section. You can also call us directly. Our custo
+    - You can report a lost card by logging into the Fernhollow Bank app and selecting the 'Report Lost Card' option. Alternatively, please call our custome
+  Google's model page says gemini-3.5-flash-lite ignores a custom temperature (it always uses 1.0); gemini-3.1-flash-lite accepts 0.0 to 2.0
+
+=== E. Streaming: the same Leeds question, chunk by chunk (Vertex AI's OpenAI-compatible endpoint) ===
+  + 2.04s  data: {"choices": [{"delta": {"content": "The Leeds", "role": "assistant"}, "index": 0, "logprobs": null}], "created": 1795867194, "model": "google/gemini-3.5-flash-lite", "object": "chat.completion.chunk", "system_fingerprint": ""}
+  + 2.08s  data: {"choices": [{"delta": {"content": " branch opens at 9:00 AM, Monday to Friday.", "role": "assistant"}, "index": 0, "logprobs": null}], "created": 1795867194, "model": "google/gemini-3.5-flash-lite", "object": "chat.completion.chunk", "system_fingerprint": ""}
+  + 2.13s  data: {"choices": [{"delta": {"content": "", "extra_content": {"google": {"thought_signature": "AY89a1/Zj1..."}}, "role": "assistant"}, "finish_reason": "stop", "index": 0, "logprobs": null}], "created": 1795867194, "model": "google/gemini-3.5-flash-lite", "object": "chat.completion.chunk", "system_fingerprint": "", "usage": {"completion_tokens": 16, "extra_properties": {"google": {"traffic_type": "ON_DEMAND"}}, "prompt_tokens": 72, "total_tokens": 88}}
+  + 2.17s  data: [DONE]
+
+=== F. Embeddings: three sentences as 3,072 numbers each (gemini-embedding-001, europe-west2) ===
+  'I lost my card': 3072 numbers, 4 tokens, first three [-0.0146, 0.0109, 0.0093]
+  'My card is missing': 3072 numbers, 4 tokens, first three [-0.0133, 0.0291, 0.0007]
+  'When does the Leeds branch open?': 3072 numbers, 7 tokens, first three [-0.0135, -0.008, -0.0001]
+  similarity 'I lost my card' and 'My card is missing': 0.815
+  similarity 'I lost my card' and 'When does the Leeds branch open?': 0.495
+  similarity 'My card is missing' and 'When does the Leeds branch open?': 0.488
+
+=== G. What goes wrong without a gateway, each problem measured ===
+  1. the credential: the token Ask Fern uses for Gemini also lists the project's 61 enabled APIs (HTTP 200); scope cloud-platform means whatever the account may do, the chatbot may do
+  2. spend, call 1         200   1.94s  gemini-3.5-flash-lite        in   72 out   21  $0.0000741  | You can report a lost card in the Fernhollow Bank app. You can also call us directly.
+  2. spend, call 2         200   2.22s  gemini-3.5-flash-lite        in   72 out   20  $0.0000716  | Open the Fernhollow Bank app to freeze your card. You can also call us right away.
+  2. spend, call 3         200   2.25s  gemini-3.5-flash-lite        in   72 out   36  $0.0001116  | You can freeze your card instantly in the Fernhollow Bank app.   You can also call us to r
+  2. spend, call 4         200   2.22s  gemini-3.5-flash-lite        in   72 out   20  $0.0000716  | Open the Fernhollow Bank app to freeze your card. You can also call us right away.
+  2. spend, call 5         200   2.05s  gemini-3.5-flash-lite        in   72 out   21  $0.0000741  | You can report a lost card in the Fernhollow Bank app. You can also call us directly.
+     $0.0000806 a call; at 20,000 questions a day: about $48.36 a month, with no budget, no alert and no per-team bill
+  3. waiting: fastest 1.94s, median 2.22s, slowest 2.25s
+  4. model down (us-central1) 404   2.04s  Publisher model `projects/your-project-id/locations/us-central1/publishers/google/models/gemini-3.5-flash-lite` was not found or your project does not have access to it. Ensure you are using a valid model name and that the mode 
+     Gemini 3.5 Flash-Lite is not served in us-central1: the customer gets an error, there is no plan B
+  5. account data          200   2.13s  gemini-3.5-flash-lite        in   97 out   41  $0.0001316  | Please do not share your account details with me. For security reasons, I cannot view your
+     the fake sort code and account number left the laptop in a 97-token prompt; nothing checked it
+  6. records: v0 keeps none. 0 log rows, 0 per-team costs, no key per app; the only bill is the project's total, a day or more later
+
+measured cost of this lab: $0.00255 at list prices

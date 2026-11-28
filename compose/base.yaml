@@ -1,0 +1,76 @@
+# The parts every gateway shares: PostgreSQL (the gateways' records), Prometheus (metrics) and Grafana (dashboards).
+# Started with one gateway file at a time, for example:
+#   docker compose -p switchboard --env-file .env -f compose/base.yaml -f compose/litellm.yaml up -d --wait
+# (make litellm-up does exactly that). Every port listens on 127.0.0.1 only, and every container has a memory limit.
+name: switchboard
+
+services:
+  postgres:
+    image: postgres:16.11
+    container_name: switchboard-postgres
+    environment:
+      POSTGRES_USER: switchboard
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: switchboard
+      GRAFANA_READER_PASSWORD: ${GRAFANA_READER_PASSWORD:?set GRAFANA_READER_PASSWORD in .env}
+    volumes:
+      - switchboard-pgdata:/var/lib/postgresql/data
+      - ./postgres/init.sh:/docker-entrypoint-initdb.d/init.sh:ro
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U switchboard -d switchboard"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    networks: [switchboard-net]
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    container_name: switchboard-prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ../.run/secrets/litellm-metrics.key:/etc/prometheus/litellm-metrics.key:ro
+      - switchboard-prometheus:/prometheus
+    ports:
+      - "127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"
+    mem_limit: 160m
+    networks: [switchboard-net]
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:13.2.7
+    container_name: switchboard-grafana
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD in .env}
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+      GRAFANA_READER_PASSWORD: ${GRAFANA_READER_PASSWORD}
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - switchboard-grafana:/var/lib/grafana
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
+    mem_limit: 320m
+    networks: [switchboard-net]
+    restart: unless-stopped
+
+volumes:
+  switchboard-pgdata:
+    name: switchboard-pgdata
+  switchboard-prometheus:
+    name: switchboard-prometheus
+  switchboard-grafana:
+    name: switchboard-grafana
+
+networks:
+  switchboard-net:
+    name: switchboard-net

@@ -1,0 +1,16 @@
+run at 2026-11-28 12:20:26 UTC; python 3.12.10
+
+=== 1. One id from the app, through a fallback ===
+fern-broken                200   4.56s  gemini-3.1-flash-lite        in   72 out   22  $0.0000510  id back: None | The Leeds branch opens at 9:30 am, Monday through Friday. It is closed on weekends.
+
+=== 2. The trace of that call ===
+  trace tr-d6ba3152372..., state OK, user ask-fern, endpoint id e-23fd622ac6b44441b0c183c30da34773
+  tokens {"input_tokens": 72, "output_tokens": 22, "total_tokens": 94}, cost {"input_cost": 1.8e-05, "output_cost": 3.3e-05, "total_cost": 5.1000000000000006e-05}
+  metadata keys: mlflow.auth.userId, mlflow.auth.username, mlflow.gateway.caller, mlflow.gateway.endpointId, mlflow.gateway.requestType, mlflow.source.name, mlflow.source.type, mlflow.trace.cost, mlflow.trace.infoFinalized, mlflow.trace.sizeBytes, mlflow.trace.sizeStats, mlflow.trace.tokenUsage, mlflow.traceInputs, mlflow.traceOutputs, mlflow.trace_schema.version, mlflow.user
+  the app's id fern-7e924ff6-fallback: not in the trace
+
+=== 3. Calls per user today, from MLflow's trace tables ===
+  ask-fern           62 traces
+  fern-judge         13 traces
+  mortgage-helper    2 traces
+  cards-assistant    2 traces

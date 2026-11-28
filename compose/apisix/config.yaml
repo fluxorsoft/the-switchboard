@@ -1,0 +1,29 @@
+# Apache APISIX 3.21.0 in standalone mode: routes come from one file (apisix.yaml), with no etcd and no Admin API.
+# make token renders that file into .run/apisix/ with a fresh Google access token; APISIX reloads it within seconds.
+deployment:
+  role: data_plane
+  role_data_plane:
+    config_provider: yaml
+apisix:
+  node_listen: 9080
+  enable_admin: false
+  ssl_trusted_certificate: /certs/ca-bundle.pem   # the bundle make certs writes
+nginx_config:
+  error_log_level: warn
+  worker_processes: 2          # keeps memory small on a laptop (about 70 MiB)
+plugins:
+  - key-auth
+  - consumer-restriction
+  - limit-count
+  - serverless-pre-function
+  - ai-prompt-guard
+  - ai-rate-limiting
+  - ai-cache
+  - ai-proxy-multi
+  - ai-proxy
+  - file-logger
+  - request-id
+  - prometheus                 # required: ai-proxy-multi will not load without it (3.21.0)
+plugin_attr:
+  prometheus:
+    export_addr: {ip: 0.0.0.0, port: 9091}

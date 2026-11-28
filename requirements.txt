@@ -1,0 +1,4 @@
+# The lab scripts' Python packages (pinned). The gateways run in Docker; this is only for the scripts on your laptop.
+requests==2.32.5
+google-auth==2.41.1
+psycopg[binary]==3.2.12

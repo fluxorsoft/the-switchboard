@@ -1,0 +1,38 @@
+# LiteLLM proxy v1.111.0 (Chapter 6 onwards). Start it with make litellm-up.
+# Google credentials: your ADC file, mounted read-only (never the gcloud folder). The CA bundle is the one make certs
+# writes; it holds the usual public roots, plus your antivirus or proxy root if you set EXTRA_CA_FILE.
+services:
+  litellm:
+    image: ghcr.io/berriai/litellm:v1.111.0
+    container_name: switchboard-litellm
+    command: ["--config", "/app/fern/config.yaml", "--port", "4000", "--num_workers", "1"]
+    environment:
+      GOOGLE_APPLICATION_CREDENTIALS: /secrets/adc.json
+      GOOGLE_CLOUD_PROJECT: ${GOOGLE_CLOUD_PROJECT:?set GOOGLE_CLOUD_PROJECT in .env}
+      SSL_CERT_FILE: /certs/ca-bundle.pem
+      REQUESTS_CA_BUNDLE: /certs/ca-bundle.pem
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?set LITELLM_MASTER_KEY in .env}
+      LITELLM_SALT_KEY: ${LITELLM_SALT_KEY:?set LITELLM_SALT_KEY in .env}
+      DATABASE_URL: postgresql://switchboard:${POSTGRES_PASSWORD}@switchboard-postgres:5432/litellm
+      UI_USERNAME: admin
+      UI_PASSWORD: ${LITELLM_UI_PASSWORD:?set LITELLM_UI_PASSWORD in .env}
+      STORE_MODEL_IN_DB: "False"
+      LITELLM_LOG: WARNING
+      LITELLM_TELEMETRY: "False"
+    volumes:
+      - ./litellm:/app/fern:ro
+      - ${ADC_FILE:?set ADC_FILE in .env}:/secrets/adc.json:ro
+      - ../certs/ca-bundle.pem:/certs/ca-bundle.pem:ro
+    ports:
+      - "127.0.0.1:${LITELLM_PORT:-4000}:4000"
+    mem_limit: 1536m
+    depends_on:
+      postgres: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request;urllib.request.urlopen('http://127.0.0.1:4000/health/liveliness')\""]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    networks: [switchboard-net]
+    restart: unless-stopped

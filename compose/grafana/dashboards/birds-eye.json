@@ -1,0 +1,665 @@
+{
+ "uid": "fern-birds-eye",
+ "title": "Fernhollow: bird's-eye view",
+ "description": "Every AI call at Fernhollow Bank, from the gateway records",
+ "tags": [
+  "switchboard"
+ ],
+ "timezone": "utc",
+ "schemaVersion": 41,
+ "time": {
+  "from": "now-6h",
+  "to": "now"
+ },
+ "refresh": "1m",
+ "panels": [
+  {
+   "id": 1,
+   "type": "text",
+   "title": "",
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 2
+   },
+   "options": {
+    "mode": "markdown",
+    "content": "### Fernhollow Bank: every AI call on one page\nLiteLLM's records (PostgreSQL), MLflow's traces (PostgreSQL) and APISIX's metrics (Prometheus). Lab data: Fernhollow is invented."
+   }
+  },
+  {
+   "id": 2,
+   "title": "Calls",
+   "type": "stat",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "litellm-pg"
+   },
+   "description": "",
+   "gridPos": {
+    "x": 0,
+    "y": 2,
+    "w": 4,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "litellm-pg"
+     },
+     "rawSql": "select count(*) as \"Calls\" from \"LiteLLM_SpendLogs\" where $__timeFilter(\"startTime\")",
+     "format": "table",
+     "editorMode": "code",
+     "rawQuery": true
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#2563EB"
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "colorMode": "value",
+    "graphMode": "none",
+    "textMode": "value"
+   }
+  },
+  {
+   "id": 3,
+   "title": "Spend (USD)",
+   "type": "stat",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "litellm-pg"
+   },
+   "description": "",
+   "gridPos": {
+    "x": 4,
+    "y": 2,
+    "w": 4,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "litellm-pg"
+     },
+     "rawSql": "select sum(spend) as \"Spend\" from \"LiteLLM_SpendLogs\" where $__timeFilter(\"startTime\")",
+     "format": "table",
+     "editorMode": "code",
+     "rawQuery": true
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "currencyUSD",
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#2563EB"
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "colorMode": "value",
+    "graphMode": "none",
+    "textMode": "value"
+   }
+  },
+  {
+   "id": 4,
+   "title": "Refused by a guardrail",
+   "type": "stat",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "litellm-pg"
+   },
+   "description": "",
+   "gridPos": {
+    "x": 8,
+    "y": 2,
+    "w": 4,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "litellm-pg"
+     },
+     "rawSql": "select count(*) as \"Refused\" from \"LiteLLM_SpendLogs\" where $__timeFilter(\"startTime\") and metadata->'guardrail_information' @> '[{\"guardrail_status\": \"guardrail_intervened\"}]'",
+     "format": "table",
+     "editorMode": "code",
+     "rawQuery": true
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#2563EB"
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "colorMode": "value",
+    "graphMode": "none",
+    "textMode": "value"
+   }
+  },
+  {
+   "id": 5,
+   "title": "Answered by a fallback",
+   "type": "stat",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "litellm-pg"
+   },
+   "description": "",
+   "gridPos": {
+    "x": 12,
+    "y": 2,
+    "w": 4,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "litellm-pg"
+     },
+     "rawSql": "select count(*) as \"Fallbacks\" from \"LiteLLM_SpendLogs\" where $__timeFilter(\"startTime\") and (metadata->>'attempted_fallbacks')::int > 0",
+     "format": "table",
+     "editorMode": "code",
+     "rawQuery": true
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#2563EB"
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "colorMode": "value",
+    "graphMode": "none",
+    "textMode": "value"
+   }
+  },
+  {
+   "id": 6,
+   "title": "Failed calls",
+   "type": "stat",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "litellm-pg"
+   },
+   "description": "",
+   "gridPos": {
+    "x": 16,
+    "y": 2,
+    "w": 4,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "litellm-pg"
+     },
+     "rawSql": "select count(*) as \"Failed\" from \"LiteLLM_SpendLogs\" where $__timeFilter(\"startTime\") and status = 'failure'",
+     "format": "table",
+     "editorMode": "code",
+     "rawQuery": true
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#2563EB"
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "colorMode": "value",
+    "graphMode": "none",
+    "textMode": "value"
+   }
+  },
+  {
+   "id": 7,
+   "title": "p95 latency (ms)",
+   "type": "stat",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "litellm-pg"
+   },
+   "description": "",
+   "gridPos": {
+    "x": 20,
+    "y": 2,
+    "w": 4,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "litellm-pg"
+     },
+     "rawSql": "select percentile_cont(0.95) within group (order by request_duration_ms) as \"p95\" from \"LiteLLM_SpendLogs\" where $__timeFilter(\"startTime\") and status = 'success'",
+     "format": "table",
+     "editorMode": "code",
+     "rawQuery": true
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "ms",
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#2563EB"
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "colorMode": "value",
+    "graphMode": "none",
+    "textMode": "value"
+   }
+  },
+  {
+   "id": 8,
+   "title": "Spend by team (USD), FinOps",
+   "type": "barchart",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "litellm-pg"
+   },
+   "description": "",
+   "gridPos": {
+    "x": 0,
+    "y": 6,
+    "w": 8,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "litellm-pg"
+     },
+     "rawSql": "select coalesce(team_id, '(no team)') as team, sum(spend) as usd from \"LiteLLM_SpendLogs\" where $__timeFilter(\"startTime\") group by 1 order by 2 desc",
+     "format": "table",
+     "editorMode": "code",
+     "rawQuery": true
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "currencyUSD"
+    },
+    "overrides": []
+   },
+   "options": {
+    "orientation": "horizontal",
+    "showValue": "always",
+    "legend": {
+     "showLegend": false
+    }
+   }
+  },
+  {
+   "id": 9,
+   "title": "Calls by app and outcome, platform team",
+   "type": "table",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "litellm-pg"
+   },
+   "description": "",
+   "gridPos": {
+    "x": 8,
+    "y": 6,
+    "w": 16,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "litellm-pg"
+     },
+     "rawSql": "select coalesce(metadata->>'user_api_key_alias', '(no key)') as app, coalesce(team_id, '-') as team, count(*) filter (where status = 'success') as ok, count(*) filter (where status = 'failure') as failed, round(avg(request_duration_ms) filter (where status = 'success')) as avg_ms, round(sum(spend)::numeric, 6) as usd from \"LiteLLM_SpendLogs\" where $__timeFilter(\"startTime\") group by 1, 2 order by 3 desc",
+     "format": "table",
+     "editorMode": "code",
+     "rawQuery": true
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": []
+   },
+   "options": {}
+  },
+  {
+   "id": 10,
+   "title": "Calls every 10 minutes, by outcome",
+   "type": "timeseries",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "litellm-pg"
+   },
+   "description": "",
+   "gridPos": {
+    "x": 0,
+    "y": 14,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "litellm-pg"
+     },
+     "rawSql": "select $__timeGroupAlias(\"startTime\", '10m'), status as metric, count(*) as value from \"LiteLLM_SpendLogs\" where $__timeFilter(\"startTime\") group by 1, 2 order by 1",
+     "format": "time_series",
+     "editorMode": "code",
+     "rawQuery": true
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "drawStyle": "bars",
+      "fillOpacity": 70,
+      "stacking": {
+       "mode": "normal"
+      }
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "success"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#06B6D4"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "failure"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#DC2626"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {}
+  },
+  {
+   "id": 11,
+   "title": "Refusals by team and reason, risk team",
+   "type": "table",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "litellm-pg"
+   },
+   "description": "",
+   "gridPos": {
+    "x": 12,
+    "y": 14,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "litellm-pg"
+     },
+     "rawSql": "select coalesce(team_id, '-') as team, coalesce(g->>'guardrail_name', 'key or limit') as stopped_by, metadata->'error_information'->>'error_code' as http, count(*) as calls from \"LiteLLM_SpendLogs\" left join lateral jsonb_array_elements(case when jsonb_typeof(metadata->'guardrail_information') = 'array' then metadata->'guardrail_information' else '[]'::jsonb end) g on g->>'guardrail_status' = 'guardrail_intervened' where $__timeFilter(\"startTime\") and status = 'failure' group by 1, 2, 3 order by 4 desc",
+     "format": "table",
+     "editorMode": "code",
+     "rawQuery": true
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": []
+   },
+   "options": {}
+  },
+  {
+   "id": 12,
+   "title": "Models: calls, tokens, cost",
+   "type": "table",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "litellm-pg"
+   },
+   "description": "",
+   "gridPos": {
+    "x": 0,
+    "y": 22,
+    "w": 12,
+    "h": 7
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "litellm-pg"
+     },
+     "rawSql": "select model_group as alias, model, count(*) as calls, sum(prompt_tokens) as tokens_in, sum(completion_tokens) as tokens_out, round(sum(spend)::numeric, 6) as usd from \"LiteLLM_SpendLogs\" where $__timeFilter(\"startTime\") and status = 'success' group by 1, 2 order by 3 desc",
+     "format": "table",
+     "editorMode": "code",
+     "rawQuery": true
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": []
+   },
+   "options": {}
+  },
+  {
+   "id": 13,
+   "title": "MLflow AI Gateway: traces and cost by endpoint",
+   "type": "table",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "mlflow-pg"
+   },
+   "description": "",
+   "gridPos": {
+    "x": 12,
+    "y": 22,
+    "w": 12,
+    "h": 7
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "mlflow-pg"
+     },
+     "rawSql": "select e.name as experiment, count(distinct t.request_id) as traces, round(sum(s.total_cost)::numeric, 6) as usd from trace_info t join experiments e on e.experiment_id = t.experiment_id left join spans s on s.trace_id = t.request_id and s.name like 'provider/%' where e.name like 'gateway/%' and t.timestamp_ms between $__unixEpochFrom()::bigint * 1000 and $__unixEpochTo()::bigint * 1000 group by 1 order by 2 desc",
+     "format": "table",
+     "editorMode": "code",
+     "rawQuery": true
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": []
+   },
+   "options": {}
+  },
+  {
+   "id": 14,
+   "title": "APISIX: tokens by consumer (Prometheus)",
+   "type": "barchart",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "description": "",
+   "gridPos": {
+    "x": 0,
+    "y": 29,
+    "w": 12,
+    "h": 7
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "sum by (consumer) (max_over_time(apisix_llm_prompt_tokens[$__range]) + max_over_time(apisix_llm_completion_tokens[$__range]))",
+     "legendFormat": "{{consumer}}",
+     "instant": true,
+     "range": false
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": []
+   },
+   "options": {
+    "orientation": "horizontal",
+    "showValue": "always",
+    "legend": {
+     "showLegend": false
+    }
+   },
+   "transformations": [
+    {
+     "id": "reduce",
+     "options": {
+      "reducers": [
+       "lastNotNull"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": 15,
+   "title": "LiteLLM: requests per minute (Prometheus)",
+   "type": "timeseries",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "description": "",
+   "gridPos": {
+    "x": 12,
+    "y": 29,
+    "w": 12,
+    "h": 7
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "sum by (requested_model) (rate(litellm_proxy_total_requests_metric_total[5m])) * 60",
+     "legendFormat": "{{requested_model}}",
+     "instant": false,
+     "range": true
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "drawStyle": "bars",
+      "fillOpacity": 60,
+      "stacking": {
+       "mode": "normal"
+      }
+     }
+    },
+    "overrides": []
+   },
+   "options": {}
+  }
+ ]
+}

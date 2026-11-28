@@ -1,0 +1,35 @@
+run at 2026-11-28 11:38:57 UTC; python 3.12.10
+
+=== 1. Spend per team and per app, from the gateway's records (all lab runs so far) ===
+  team           app                calls        USD  USD per answer
+  customer-help  ask-fern             142   0.011093       0.0001231
+  mortgages      mortgage-helper        7   0.000571       0.0001423
+  cards          cards-assistant       15   0.000023       0.0000033
+  customer-help  ask-fern-demo-5s       4   0.000009       0.0000046
+                 (no key)               4   0.000000               -
+
+=== 2. The measured cost of each LiteLLM lab run (spend rows between one lab's start and the next) ===
+  ch06 (litellm.out)                      5 calls  $0.000147
+  ch09 (litellm.out)                      5 calls  $0.000238
+  ch10 (litellm.out)                     43 calls  $0.004512
+  ch12 (litellm.out)                     17 calls  $0.001964
+  ch11 (litellm.out)                     21 calls  $0.002068
+  ch15 (litellm.out)                      8 calls  $0.000569
+  ch14 (litellm.out)                     12 calls  $0.000021
+  ch16 (litellm.out)                     29 calls  $0.001057
+  ch17 (litellm-before-stream-hook.out)   17 calls  $0.000564
+  ch17 (litellm.out)                      8 calls  $0.000227
+  ch19 (litellm.out)                      3 calls  $0.000123
+  ch20 (litellm.out)                      4 calls  $0.000210
+  ch21 (litellm.out)                      0 calls  $0
+
+=== 3. A team budget that stops spending: mortgages gets USD 0.0005 a month ===
+  team mortgages has spent $0.000571; set max_budget 0.0005: HTTP 200
+mortgage-helper asks       422   0.08s  Budget has been exceeded! Team=mortgages Current cost: 0.0005711999999999999, Max budget: 0.0005 
+  budget back to USD 1.00 a month: HTTP 200
+mortgage-helper again      200   1.59s  fern-fast                    in   72 out   24  $0.0000816  | You can freeze your card instantly in the Fernhollow Bank app. You can also call us to rep
+  the budget is checked before a call and charged after it, so the last call before the stop can overshoot
+
+=== 4. Next month's forecast for Ask Fern, from the measured cost per answer ===
+  measured: $0.0001690 per Ask Fern answer (fern-fast, a short question with Fern's system prompt)
+  at 20,000 questions a day (an assumption): $3.38 a day, $101.38 a month; with 10% of calls falling back to fern-backup it is slightly less, as fern-backup is cheaper

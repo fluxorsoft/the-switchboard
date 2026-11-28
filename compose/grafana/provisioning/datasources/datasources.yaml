@@ -1,0 +1,25 @@
+# Grafana reads metrics from Prometheus and the gateways' own records from PostgreSQL, as a read-only role.
+apiVersion: 1
+datasources:
+  - name: Prometheus
+    uid: prometheus
+    type: prometheus
+    access: proxy
+    url: http://switchboard-prometheus:9090
+    isDefault: true
+  - name: LiteLLM records
+    uid: litellm-pg
+    type: grafana-postgresql-datasource
+    access: proxy
+    url: switchboard-postgres:5432
+    user: grafana_reader
+    jsonData: {database: litellm, sslmode: disable, postgresVersion: 1600}
+    secureJsonData: {password: $GRAFANA_READER_PASSWORD}
+  - name: MLflow records
+    uid: mlflow-pg
+    type: grafana-postgresql-datasource
+    access: proxy
+    url: switchboard-postgres:5432
+    user: grafana_reader
+    jsonData: {database: mlflow, sslmode: disable, postgresVersion: 1600}
+    secureJsonData: {password: $GRAFANA_READER_PASSWORD}

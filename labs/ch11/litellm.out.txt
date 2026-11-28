@@ -1,0 +1,17 @@
+run at 2026-11-28 11:27:37 UTC; python 3.12.10
+
+=== 1. A timeout: fern-slow gives the model 200 ms ===
+fern-slow                  200   1.00s  gemini-3.1-flash-lite        in   72 out   27  $0.0000585  answered by fern-backup | The Leeds branch opens at 9:30 am, Monday to Friday. Please check our app for any updates 
+  LiteLLM gave up on fern-slow after 0.2 s and moved to fern-backup (a fallback on timeout)
+fern-slow, no fallback     408   0.29s  litellm.Timeout: Read timed out. Timeout passed=0.2, time taken=0.238 seconds Deployment Info: request_timeout: None timeout: 0.2 stream_timeout: None 
+
+=== 2. Retries, with fallbacks off: what each try adds to the customer's wait ===
+fern-broken, 2 retries     404   0.74s  litellm.NotFoundError: Vertex_aiException - { "error": { "code": 404, "message": "Publisher model `projects/your-project-id/locations/us-central1/publishers/google/models/gemini-3.5-flash-lite` was not found or your project doe retries None 
+fern-slow, 2 retries       408   5.68s  litellm.Timeout: Read timed out. Timeout passed=0.2, time taken=0.248 seconds Deployment Info: request_timeout: None timeout: 0.2 stream_timeout: None retries None 
+  LiteLLM does not retry a 404 (the model is not there, so trying again cannot help). It does retry a timeout, with a pause between tries: 3 tries of 0.2 s kept the customer waiting 5.7 s
+
+=== 3. Streaming against waiting: the same 150-word answer, three times each ===
+  try 1: streamed: first words 0.58s, last 1.06s (9 chunks, 113 tokens); not streamed: everything at 1.10s (101 tokens)
+  try 2: streamed: first words 0.45s, last 0.83s (9 chunks, 104 tokens); not streamed: everything at 1.04s (104 tokens)
+  try 3: streamed: first words 0.52s, last 0.96s (10 chunks, 141 tokens); not streamed: everything at 0.78s (130 tokens)
+  median: the customer reads the first words after 0.52s when streamed, against 1.04s for the whole answer at once

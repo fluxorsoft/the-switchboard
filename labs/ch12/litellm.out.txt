@@ -1,0 +1,16 @@
+run at 2026-11-28 11:27:06 UTC; python 3.12.10
+
+=== 1. The same question twice, with the cache on for these requests ===
+first ask                  200   0.75s  fern-fast                    in   85 out   20  $0.0000755  cache key none, cost header 7.55e-05 | Lock your card instantly in the Fernhollow Bank app. You can also call us right away.
+second ask                 200   0.04s  fern-fast                    in   85 out   20  $0.0000755  cache key set, cost header 0.0 | Lock your card instantly in the Fernhollow Bank app. You can also call us right away.
+  same words back: True; time 0.75s then 0.04s
+  (the token counts on a cached answer are the stored answer's; Google was not called and nothing was billed)
+
+=== 2. The same words with the cache off: a new answer, a new bill ===
+cache off                  200   0.58s  fern-fast                    in   85 out   24  $0.0000855  cache key none, cost header 8.55e-05 | Please freeze your card in the Fernhollow Bank app right away. You can also call us to rep
+  same words as the cached answer: False
+
+=== 3. Why caching can be wrong for a bank: two different customers, the same words ===
+app ask-fern               200   0.73s  fern-fast                    in   84 out   21  $0.0000777  cache key none, cost header 7.77e-05 | I cannot check your account details. Please call the bank or use the app for help with you
+app cards-assistant        200   0.07s  fern-fast                    in   84 out   21  $0.0000777  cache key set, cost header 0.0 | I cannot check your account details. Please call the bank or use the app for help with you
+  the second app got the first app's answer from the cache: the key is the request's words and model, not who asked. A bank caches only answers that are the same for everyone (opening hours, how-tos), never anything about one customer

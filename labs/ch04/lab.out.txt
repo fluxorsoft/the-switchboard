@@ -1,0 +1,30 @@
+run at 2026-11-28 11:15:10 UTC; python 3.12.10
+
+=== 1. Docker ===
+  [PASS] Docker Engine answers: 29.9.3
+  [PASS] Docker Compose v2 or later: 5.7.1
+  [PASS] Docker has at least 4 GiB of memory: 7.6 GiB in the Docker VM
+  containers already running use about 4.2 GiB; the labs need about 2.2 GiB at most (LiteLLM's set)
+  [PASS] enough free memory for the largest gateway set: about 3.4 GiB free
+
+=== 2. Your .env ===
+  [PASS] .env exists
+  [PASS] GOOGLE_CLOUD_PROJECT is set
+  [PASS] no change-me secrets left
+  [PASS] certs/ca-bundle.pem exists (make certs)
+
+=== 3. Google credentials (Application Default Credentials) ===
+  [PASS] ADC_FILE points at a file: the file is mounted read-only into the gateways
+  [PASS] it is your own login (authorized_user), not a key file: authorized_user
+  [PASS] it is a single file, not the gcloud folder
+  gcloud: found
+
+=== 4. The Google Cloud project ===
+  [PASS] aiplatform.googleapis.com is enabled: ENABLED
+  [PASS] modelarmor.googleapis.com is enabled: ENABLED
+
+=== 5. One tiny call to Gemini, straight to Vertex AI (no gateway yet) ===
+  gemini-3.5-flash-lite      200   1.22s  gemini-3.5-flash-lite        in    7 out    1  $0.0000046  | OK
+  [PASS] Gemini 3.5 Flash-Lite answers on the global endpoint
+
+All checks passed. Start a gateway: make litellm-up (or mlflow-up, or apisix-up).

@@ -1,0 +1,45 @@
+run at 2026-11-28 12:05:51 UTC; python 3.12.10
+
+=== 1. LiteLLM v1.111.0: the licence files at the tag ===
+  LICENSE (HTTP 200), first lines:
+    Portions of this software are licensed as follows:
+    
+    * All content that resides under the "litellm/enterprise/" directory of this repository, if that directory exists, is licensed under the license defined in "litellm/enterprise/LICENSE".
+    * Content outside of the above mentioned directories or restrictions above is available under the MIT license as defined below.
+    ---
+    MIT License
+  enterprise/LICENSE: HTTP 404
+  litellm/enterprise/LICENSE: HTTP 404
+  litellm/enterprise/LICENSE.md: HTTP 200: 
+    "...may only be used in production, if you (and any entity that you represent) have agreed to, and are in compliance with, the BerriAI Subscription Terms ..."
+    "...you may copy and modify the Software for development and testing purposes, without requiring a subscription. You agree t..."
+  -> the top LICENSE points at litellm/enterprise/LICENSE, but the file at the tag is LICENSE.md
+
+=== 2. MLflow 3.18.0 AI Gateway: any response cache in its code? ===
+files under gateway/ that mention 'cache': 10
+    gateway/providers/vertex_ai.py
+    gateway/providers/anthropic.py
+    gateway/providers/openai_compatible.py
+    gateway/providers/gemini.py
+    gateway/providers/litellm.py
+    gateway/providers/base.py
+    gateway/providers/bedrock.py
+    gateway/providers/openai.py
+    gateway/tracing_utils.py
+    gateway/budget_tracker/redis.py
+  gateway endpoint config fields: fallback_config routing_strategy usage_tracking
+the words used, most common first:
+     22 cached_tokens
+     20 cache_read_key
+     17 cache
+     12 cache_read
+     12 cache_creation_input_tokens
+     11 cache_read_input_tokens
+      9 cached
+      8 cache_creation_key
+  -> every mention is the provider's prompt-cache token counts (cached_tokens, cache_read_input_tokens), cached credentials or the budget policy cache. No response cache, and no cache setting on an endpoint
+
+=== 3. LiteLLM v1.111.0: where the response cache lives, and whether it checks a licence ===
+cache code: litellm/caching/ (22 files), outside litellm/enterprise/
+  mentions of premium_user or LITELLM_LICENSE in litellm/caching/: 0
+  -> no licence check in the cache code; Chapter 12 ran it live with no licence set (second call billed $0)

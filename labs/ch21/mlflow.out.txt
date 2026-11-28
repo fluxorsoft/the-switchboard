@@ -1,0 +1,13 @@
+run at 2026-11-28 12:22:48 UTC; python 3.12.10
+
+=== 1. A budget on fern-backup: USD 0.0002 a day, reject when spent ===
+  fern-backup has already spent $0.003179 today (UTC), before the budget exists
+  budgets/create: HTTP 200 
+fern-backup call 1         429   0.21s  Budget limit exceeded. Limit: $0.00 USD per 1 day. Budget resets at 2026-11-29T00:00:00Z. Request rejected. 
+fern-backup call 2         429   0.20s  Budget limit exceeded. Limit: $0.00 USD per 1 day. Budget resets at 2026-11-29T00:00:00Z. Request rejected. 
+fern-backup call 3         429   0.36s  Budget limit exceeded. Limit: $0.00 USD per 1 day. Budget resets at 2026-11-29T00:00:00Z. Request rejected. 
+  the window is the calendar day in UTC, and spend made before the policy existed counts
+
+=== 2. The policy, then taken off again (Chapter 25 uses fern-backup) ===
+  bp-846939524bb6458f9989f0a7e01228ba: 0.0002 USD per 1 DAYS, ENDPOINT, REJECT
+  budgets/delete: HTTP 200

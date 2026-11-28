@@ -1,0 +1,19 @@
+run at 2026-11-28 11:28:49 UTC; python 3.12.10
+set rpm_limit 3 on key cards-assistant: HTTP 200
+set tpm_limit 2000 on team mortgages: HTTP 200
+
+=== 1. Requests per minute: the cards assistant sends 5 quick requests (limit 3 a minute) ===
+request 1                  200   3.52s  fern-fast                    in    7 out    1  $0.0000046  {'x-ratelimit-api_key-remaining-requests': '2', 'x-ratelimit-api_key-limit-requests': '3'} | OK
+request 2                  200   0.56s  fern-fast                    in    7 out    1  $0.0000046  {'x-ratelimit-api_key-remaining-requests': '1', 'x-ratelimit-api_key-limit-requests': '3'} | OK
+request 3                  200   0.55s  fern-fast                    in    7 out    1  $0.0000046  {'x-ratelimit-api_key-remaining-requests': '0', 'x-ratelimit-api_key-limit-requests': '3'} | OK
+request 4                  429   0.05s  Rate limit exceeded for api_key: 3d405fe2.... Limit type: requests. Current limit: 3, Remaining: 0. Limit resets at: 2026-11-28 11:29:54 UTC {'retry-after': '60'} 
+request 5                  429   0.03s  Rate limit exceeded for api_key: 3d405fe2.... Limit type: requests. Current limit: 3, Remaining: 0. Limit resets at: 2026-11-28 11:29:54 UTC {'retry-after': '60'} 
+
+=== 2. Tokens per minute: a long product sheet, summarised again and again ===
+  limit: 2,000 a minute on the mortgages team
+call 1                     200   0.75s  fern-fast                    in 1551 out   36  $0.0005553  | The Fernhollow two-year fixed mortgage has a rate that is fixed for two years before movin
+call 2                     429   0.03s  Rate limit exceeded for team: mortgages. Limit type: tokens. Current limit: 2000, Remaining: 413. Limit resets at: 2026-11-28 11:29:55 UTC 
+
+=== 3. What the 429 looks like to the chatbot, and what Ask Fern should show ===
+  status 429; body: Rate limit exceeded for team: mortgages. Limit type: tokens. Current limit: 2000, Remaining: 413. Limit resets at: 2026-11-28 11:29:55 UTC
+  Ask Fern shows: "Fern is busy right now. Please try again in a minute." It waits before trying again; it never retries at once in a loop

@@ -1,0 +1,19 @@
+run at 2026-11-28 12:42:10 UTC; python 3.12.10
+
+=== 1. Requests per minute: the cards assistant sends 5 quick requests (limit 3 a minute) ===
+request 1                  200   0.99s  google/gemini-3.5-flash-lite in    7 out    1  $0.0000046  {'X-RateLimit-Limit': '3', 'X-RateLimit-Remaining': '2', 'X-RateLimit-Reset': '60'} | OK
+request 2                  200   1.37s  google/gemini-3.5-flash-lite in    7 out    1  $0.0000046  {'X-RateLimit-Limit': '3', 'X-RateLimit-Remaining': '1', 'X-RateLimit-Reset': '58.89'} | OK
+request 3                  200   0.72s  google/gemini-3.5-flash-lite in    7 out    1  $0.0000046  {'X-RateLimit-Limit': '3', 'X-RateLimit-Remaining': '0', 'X-RateLimit-Reset': '57.58'} | OK
+request 4                  429   0.33s  {'error_msg': 'Fernhollow limit: the cards team may send 3 requests a minute'} {'X-RateLimit-Limit': '3', 'X-RateLimit-Remaining': '0', 'X-RateLimit-Reset': '56.69'} 
+request 5                  429   0.33s  {'error_msg': 'Fernhollow limit: the cards team may send 3 requests a minute'} {'X-RateLimit-Limit': '3', 'X-RateLimit-Remaining': '0', 'X-RateLimit-Reset': '56.4'} 
+
+=== 2. Tokens per minute: a long product sheet, summarised again and again ===
+  limit: 300 a minute on fern-metered
+call 1                     200   1.17s  google/gemini-3.5-flash-lite in   72 out   25  $0.0000841  | You can freeze or report your lost card in the Fernhollow Bank app. You can also call us d
+call 2                     200   1.03s  google/gemini-3.5-flash-lite in   72 out   24  $0.0000816  | You can lock your card instantly in the Fernhollow Bank app. You can also call us to repor
+call 3                     200   0.89s  google/gemini-3.5-flash-lite in   72 out   40  $0.0001216  | Open the Fernhollow Bank app and tap on your card settings. Select "Report Lost Card" to b
+call 4                     429   0.02s  {'error_msg': 'Fernhollow limit: 300 tokens a minute on fern-metered'} 
+
+=== 3. What the 429 looks like to the chatbot, and what Ask Fern should show ===
+  status 429; body: {'error_msg': 'Fernhollow limit: 300 tokens a minute on fern-metered'}
+  Ask Fern shows: "Fern is busy right now. Please try again in a minute." It waits before trying again; it never retries at once in a loop

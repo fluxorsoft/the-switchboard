@@ -1,0 +1,3 @@
+# Only the CA bundle goes into the MLflow image build
+*
+!certs/ca-bundle.pem

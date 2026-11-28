@@ -1,0 +1,18 @@
+run at 2026-11-28 12:39:11 UTC; python 3.12.10
+
+=== 1. The normal path: fern-fast answers ===
+fern-fast                  200   0.76s  google/gemini-3.5-flash-lite in   72 out   16  $0.0000616  | Our Leeds branch opens at 9:00 AM, Monday to Saturday.
+
+=== 2. A model failing on purpose: fern-broken, three times ===
+fern-broken 1              200   2.24s  google/gemini-3.1-flash-lite in   72 out   27  $0.0000585  | The Leeds branch opens at 9:30 am. You can also check our website for branch hours or use 
+fern-broken 2              200   1.54s  google/gemini-3.1-flash-lite in   72 out   30  $0.0000630  | The Leeds branch opens at 9:00 am. It closes at 4:30 pm on weekdays. It is closed on weeke
+fern-broken 3              200   3.38s  google/gemini-3.1-flash-lite in   72 out   25  $0.0000555  | The Leeds branch opens at 9:00 am. You can check the full opening hours on our app or webs
+  the customer still got an answer; the failed first try cost about +2.63s against the normal call (no tokens: the 404 is free)
+
+=== 4. Load balancing: fern-split, 12 calls, weights 3 (3.5 Flash-Lite) to 1 (3.1 Flash-Lite) ===
+  answered by: {'3.5-flash-lite': 10, '3.1-flash-lite': 2} (expected about 9 and 3)
+
+=== 5. APISIX: the proof is in its error log ===
+  [lua] ai-proxy-multi.lua:983: on_error(): ai instance broken returned status 404, falling back to backup. upstream error body: [{
+  [lua] ai-proxy-multi.lua:983: on_error(): ai instance broken returned status 404, falling back to backup. upstream error body: [{
+  [lua] ai-proxy-multi.lua:983: on_error(): ai instance broken returned status 404, falling back to backup. upstream error body: [{

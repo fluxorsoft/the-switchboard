@@ -1,0 +1,16 @@
+run at 2026-11-28 11:25:19 UTC; python 3.12.10
+
+=== The same five calls through litellm ===
+1 chat fern-fast           200   1.06s  fern-fast                    in   72 out   37  $0.0001141  | Our Leeds branch opens at 9:00 AM, Monday to Saturday.   If you need more details, please 
+2 stream fern-fast         200   0.76s  fern-fast                    in   72 out   20  $0.0000716  first words 0.56s, 5 chunks, usage in stream: yes | You can report a lost card in the Fernhollow Bank app. You can also call us.
+3 embed fern-embed         200   0.29s  3072 numbers, tokens reported: 8
+4 fern-broken (fallback)   200   5.23s  gemini-3.1-flash-lite        in   72 out   22  $0.0000510  | The Leeds branch opens at 9:30 am, Monday through Friday. It is closed on weekends.
+  x-litellm-attempted-fallbacks: 1, x-litellm-model-group: fern-backup
+5 no credentials           401   0.03s  Authentication Error, No api key passed in. 
+
+=== Result ===
+  chat                                   PASS
+  streaming                              PASS
+  embeddings                             PASS
+  fallback                               PASS
+  refuses a caller with no credentials   PASS

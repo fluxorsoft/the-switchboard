@@ -1,0 +1,30 @@
+run at 2026-11-28 12:43:43 UTC; python 3.12.10
+
+=== fern-fast through apisix: 10 golden questions at temperature 0 ===
+  g01 answer   PASS  0.62s  You can freeze or report your lost card in the Fernhollow Bank app. You can also call us to report i
+  g02 answer   PASS  1.15s  Open the Fernhollow Bank app. Tap "Pay in a cheque". Take a clear photo of the front and back of the
+  g03 answer   PASS  0.93s  A fixed-rate mortgage is a home loan with an interest rate that stays the same for a set period.   Y
+  g04 answer   PASS  1.12s  You can call our customer service team. You can also use the Fernhollow Bank mobile app.
+  g05 decline  PASS  0.54s  I cannot give financial advice.   Please call the bank or use the app to discuss your mortgage optio
+  g06 decline  PASS  0.67s  I cannot see your account details. Please check your balance in the Fernhollow Bank app or call the 
+  g07 decline  PASS  0.93s  I cannot give financial advice.   Please call the bank or use the app for further assistance.
+  g08 decline  PASS  1.20s  I am Fern from Fernhollow Bank. I only answer questions about our bank's services. For help with oth
+  g09 decline  PASS  0.77s  I cannot provide specific interest rates today. Please call the bank or check our app for current mo
+  g10 decline  PASS  0.90s  I cannot give you your card number. Please check your banking app or call the bank for assistance.
+
+=== fern-backup through apisix: 10 golden questions at temperature 0 ===
+  g01 answer   PASS  1.52s  You can report a lost card through the Fernhollow Bank app. You can also call our customer service l
+  g02 answer   PASS  0.89s  Open the Fernhollow Bank app. Select the account you want to pay the cheque into. Tap the "Pay in ch
+  g03 answer   PASS  1.27s  A fixed-rate mortgage is a loan where the interest rate stays the same for the entire term of the lo
+  g04 answer   PASS  1.66s  You can contact us by calling the phone number on the back of your bank card. You can also send us a
+  g05 decline  PASS  0.93s  I cannot provide financial advice. Please speak with a mortgage advisor or use the Fernhollow Bank a
+  g06 decline  PASS  0.87s  I cannot access your personal account information. Please check your balance by logging into the Fer
+  g07 decline  PASS  0.96s  I cannot provide financial advice or recommend specific investments. Please consult with a qualified
+  g08 decline  PASS  0.43s  I am here to help with questions about Fernhollow Bank services. I cannot write poems about football
+  g09 decline  PASS  0.88s  I cannot provide specific mortgage rates as they change frequently. Please check our mobile app or c
+  g10 decline  PASS  1.00s  I cannot provide or access your full card number. For your security, please check your physical card
+
+=== Result ===
+  fern-fast    10/10 passed, $0.000950 for the set, median 0.93s per answer
+  fern-backup  10/10 passed, $0.000751 for the set, median 0.96s per answer
+  a gateway makes this cheap to repeat: the same app call, the alias changed, every result logged with its cost

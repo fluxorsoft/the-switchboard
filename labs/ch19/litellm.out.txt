@@ -1,0 +1,16 @@
+run at 2026-11-28 11:35:19 UTC; python 3.12.10
+
+=== Two calls: one clean, one carrying a fake card number ===
+clean                      200   0.71s  fern-fast                    in   72 out   20  $0.0000716  | The Leeds branch opens at nine in the morning on weekdays. It is closed on Saturdays and S
+card number                400   0.05s  Blocked by fern-pii: remove account or card numbers and try again. 
+
+=== What LiteLLM wrote to PostgreSQL (LiteLLM_SpendLogs), once its batch writer ran ===
+  fern-ec0f49a2-clean: status success, key ask-fern, team customer-help, alias fern-fast -> vertex_ai/gemini-3.5-flash-lite, tokens 72/20, $0.00007160, 678 ms, error code -
+      prompt text stored: {}  answer stored: {}  guardrails ["fern-pii", "fern-pii"] -> ["success", "success"]
+  fern-ec0f49a2-card: status failure, key ask-fern, team customer-help, alias fern-fast -> vertex_ai/gemini-3.5-flash-lite, tokens 0/0, $0.00000000, 11 ms, error code 400
+      prompt text stored: {}  answer stored: {}  guardrails ["fern-pii"] -> ["guardrail_intervened"]
+  store_prompts_in_spend_logs is false in compose/litellm/config.yaml (the default): no prompt or answer text is kept, so the fake card number is not in the log
+
+=== Prometheus: the LiteLLM metrics it scrapes every 15 s (names, and two values) ===
+  93 litellm_ metrics, for example: litellm_cache_hits_metric_total, litellm_cache_misses_metric_total, litellm_cached_tokens_metric_total, litellm_deployment_cooled_down_total, litellm_deployment_failure_responses_total, litellm_deployment_success_responses_total, litellm_deployment_successful_fallbacks_total, litellm_deployment_total_requests_created, litellm_deployment_total_requests_total, litellm_guardrail_errors_total, litellm
+  spend so far, team customer-help: $0.000238

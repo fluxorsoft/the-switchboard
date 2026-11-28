@@ -1,0 +1,36 @@
+# Apache APISIX 3.21.0 with its AI plugins (Chapter 8). Start it with make apisix-up, which first runs make token.
+# APISIX cannot use Application Default Credentials: it gets a short-lived access token in its route file instead,
+# rendered by make token (it lasts about an hour; run make token again to refresh it, no restart needed).
+services:
+  apisix:
+    image: apache/apisix:3.21.0-debian
+    container_name: switchboard-apisix
+    environment:
+      APISIX_STAND_ALONE: "true"
+    volumes:
+      - ./apisix/config.yaml:/usr/local/apisix/conf/config.yaml:ro
+      - ../.run/apisix:/usr/local/apisix/conf/rendered:ro
+      - ../certs/ca-bundle.pem:/certs/ca-bundle.pem:ro
+      - switchboard-apisix-logs:/usr/local/apisix/logs
+    entrypoint: ["/bin/sh", "-c", "ln -sf /usr/local/apisix/conf/rendered/apisix.yaml /usr/local/apisix/conf/apisix.yaml && exec /docker-entrypoint.sh docker-start"]
+    ports:
+      - "127.0.0.1:${APISIX_PORT:-9080}:9080"
+      - "127.0.0.1:${APISIX_METRICS_PORT:-9091}:9091"
+    mem_limit: 384m
+    depends_on:
+      redis: {condition: service_started}
+    networks: [switchboard-net]
+    restart: unless-stopped
+
+  # Chapter 12: the ai-cache plugin keeps answers in Redis
+  redis:
+    image: redis:8.8.4-alpine
+    container_name: switchboard-redis
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "48mb", "--maxmemory-policy", "allkeys-lru"]
+    mem_limit: 64m
+    networks: [switchboard-net]
+    restart: unless-stopped
+
+volumes:
+  switchboard-apisix-logs:
+    name: switchboard-apisix-logs

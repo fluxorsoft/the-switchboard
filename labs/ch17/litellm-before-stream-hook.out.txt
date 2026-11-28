@@ -1,0 +1,13 @@
+run at 2026-11-28 11:30:34 UTC; python 3.12.10
+
+=== Fernhollow's own check in litellm: on the way in ===
+clean                      200   0.77s  fern-fast                    in   72 out   16  $0.0000616  [passed, as it should] | The Leeds branch opens at 9:00 AM, Monday to Friday.
+sort code + account        400   0.04s  Blocked by fern-pii: remove account or card numbers and try again. [stopped, as it should] 
+card, spaces               400   0.03s  Blocked by fern-pii: remove account or card numbers and try again. [stopped, as it should] 
+card, no spaces            400   0.03s  Blocked by fern-pii: remove account or card numbers and try again. [stopped, as it should] 
+not a card (fails Luhn)    200   0.85s  fern-fast                    in   92 out   36  $0.0001176  [passed, as it should] | Please do not share your reference or account numbers with me.   I cannot check if items h
+in an earlier message      400   0.02s  Blocked by fern-pii: remove account or card numbers and try again. [stopped, as it should] 
+
+=== On the way out: the model is asked to write a card number (the question has no card number in it) ===
+answer, not streamed       400   0.80s  Blocked by fern-pii: remove account or card numbers and try again. 
+answer, streamed           200   0.67s  fern-fast                    in   41 out   19  $0.0000598  5 chunks; text the customer saw: '4111 1111 1111 1111' | 4111 1111 1111 1111

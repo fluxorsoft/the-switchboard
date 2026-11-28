@@ -1,0 +1,7 @@
+run at 2026-11-28 12:11:00 UTC; python 3.12.10
+
+=== 3. Streaming against waiting: the same 150-word answer, three times each ===
+  try 1: streamed: first words 1.40s, last 2.12s (8 chunks, 127 tokens); not streamed: everything at 2.19s (106 tokens)
+  try 2: streamed: first words 1.92s, last 2.34s (7 chunks, 105 tokens); not streamed: everything at 1.57s (108 tokens)
+  try 3: streamed: first words 1.20s, last 1.71s (8 chunks, 122 tokens); not streamed: everything at 3.47s (142 tokens)
+  median: the customer reads the first words after 1.40s when streamed, against 2.19s for the whole answer at once

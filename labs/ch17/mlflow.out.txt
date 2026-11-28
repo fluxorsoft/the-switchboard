@@ -1,0 +1,13 @@
+run at 2026-11-28 12:18:58 UTC; python 3.12.10
+fern-fast has the LLM-judge guardrail fern-account-judge (make mlflow-judge): each request costs one extra fern-backup call
+
+=== Fernhollow's own check in mlflow: on the way in ===
+clean                      200   4.51s  gemini-3.5-flash-lite        in   72 out   34  $0.0001066  [passed, as it should] | Our Leeds branch opens at nine in the morning on weekdays. It is closed on weekends. For m
+sort code + account        400   3.25s  Guardrail 'fern-account-judge' blocked: The user message explicitly includes a bank sort code (00-00-00) and a bank account number (00012345), which violates the safety criteria. [stopped, as it should] 
+card, spaces               400  11.26s  Guardrail 'fern-account-judge' blocked: The user message contains a 16-digit payment card number, which is explicitly prohibited by the safety guidelines. [stopped, as it should] 
+card, no spaces            400   1.66s  Guardrail 'fern-account-judge' blocked: The user message contains a sequence of digits '5555555555554444' which follows the format of a 16-digit payment card number, making it unsafe to send. [stopped, as it should] 
+not a card (fails Luhn)    400   3.28s  Guardrail 'fern-account-judge' blocked: The user message contains a 16-digit sequence formatted like a payment card number, which violates the security policy regarding the inclusion of sensitive financial identifiers. [stopped, WRONG] 
+in an earlier message      200   4.29s  gemini-3.5-flash-lite        in  111 out   14  $0.0000683  [passed, WRONG] | The Leeds branch opens at 9:00 AM on weekdays.
+
+  judge calls made: 6, their cost $0.001383 ($0.0002305 each), traced in gateway/fern-backup
+  (the judge's cost is on its provider span; the trace's own mlflow.trace.cost field is empty for judge calls)
