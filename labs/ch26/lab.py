@@ -1,5 +1,6 @@
 """Chapter 26: from laptop to Google Cloud. Ask Fern's gateway on Cloud Run, measured.
 
+    CONFIG=labs/ch29/config-retired.yaml bash deploy/gcp/gw.sh canary    first: a candidate revision for the fallback
     python labs/ch26/lab.py          what was deployed, who may call it, a call, a fallback, embeddings, the records
     python labs/ch26/lab.py cold     the first call after the service has scaled to zero (wait 20 minutes first)
 
@@ -73,12 +74,15 @@ for i in range(5):
 print(f"  median {statistics.median(times):.2f} s from this laptop to London, to Gemini on global and back "
       f"(the gateway's own time: header x-litellm-response-duration-ms {r.headers.get('x-litellm-response-duration-ms')})")
 
-header("A fallback: fern-fast made to fail on purpose (LiteLLM's mock_testing_fallbacks)")
-r = chat(gw, PROMPTS["clean"], extra={"mock_testing_fallbacks": True})
-print("  " + line("fern-fast, forced to fail", r))
-print(f"  answered by group {r.headers.get('x-litellm-model-group')}, fallbacks tried "
-      f"{r.headers.get('x-litellm-attempted-fallbacks')}")
-spent += cost(r.model, *r.usage)
+header("A fallback: the candidate revision, whose fern-fast names a retired model (no traffic goes to it)")
+cand = gateway()
+cand.base = cand.base.replace("https://", "https://candidate---")
+for i in range(3):
+    r = chat(cand, PROMPTS["clean"])
+    print("  " + line(f"candidate call {i + 1}", r, f"group {r.headers.get('x-litellm-model-group')}, fallbacks tried "
+                      f"{r.headers.get('x-litellm-attempted-fallbacks')} "))
+    spent += cost(r.model, *r.usage)
+print("  the live revision still answers from fern-fast: the candidate has the tag, not the traffic")
 
 header("Embeddings on the global endpoint")
 r = embed(gw, PROMPTS["howto"])
