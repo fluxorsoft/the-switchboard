@@ -53,8 +53,8 @@ def project_number() -> str:
 def url() -> str:
     if "url" not in _cache:
         project_number()
-        _cache["url"] = os.environ.get("GATEWAY_URL") or gcloud(
-            "run", "services", "describe", SERVICE, f"--region={REGION}", "--format=value(status.url)")
+        # the service's deterministic URL (project number and region), the same one gw.sh url prints
+        _cache["url"] = os.environ.get("GATEWAY_URL") or f"https://{SERVICE}-{project_number()}.{REGION}.run.app"
     return _cache["url"]
 
 

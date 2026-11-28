@@ -30,5 +30,6 @@ for line in sys.stdin.buffer:
     text = re.sub(r"\bsk-[A-Za-z0-9_\-]{6,}", lambda m: m.group()[:6] + "...", text)
     text = re.sub(r"\beyJ[\w-]{10,}\.[\w-]+\.[\w-]+", "eyJ...(an ID token)", text)
     text = re.sub(r"\bya29\.[\w\-.]+", "ya29...(an access token)", text)
+    text = re.sub(r"-[a-z0-9]{10}-[a-z]{2}\.a\.run\.app", "-xxxxxxxxxx-nw.a.run.app", text)  # the hashed run.app URL
     sys.stdout.write(text)
     sys.stdout.flush()

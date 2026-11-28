@@ -21,3 +21,7 @@ output "deployer_service_account" {
 output "workload_identity_provider" {
   value = google_iam_workload_identity_pool_provider.github.name
 }
+
+output "builder_service_account" {
+  value = google_service_account.builder.email
+}

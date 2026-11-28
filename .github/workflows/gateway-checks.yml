@@ -1,0 +1,39 @@
+# Chapter 28: the checks every gateway config change must pass, on its pull request and again on main.
+# No Google credentials here: a pull request cannot reach the cloud (the identity pool trusts only the deploy workflow).
+name: gateway-checks
+
+on:
+  pull_request:
+    paths: &gateway-paths
+      - deploy/gcp/**
+      - compose/litellm/fern_guard.py
+      - versions.env
+      - .github/workflows/**
+      - .yamllint.yaml
+  push:
+    branches: [main]
+    paths: *gateway-paths
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GOOGLE_CLOUD_PROJECT: ci-check   # gw.sh check starts the image with no cloud at all
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1    # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install the checkers
+        run: pip install -q -r deploy/gcp/checks/requirements.txt
+      - name: 1. yamllint
+        run: yamllint -c .yamllint.yaml deploy/gcp/gateway/config.yaml .github/workflows
+      - name: 2. Fernhollow's rules for the config
+        run: python deploy/gcp/checks/validate_config.py
+      - name: 3. The image starts and serves the config (no database, no Google)
+        run: bash deploy/gcp/gw.sh check

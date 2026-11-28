@@ -12,8 +12,11 @@
 #   bash deploy/gcp/gw.sh delete           delete the service (tear down)
 #
 # Settings: LITELLM_IMAGE (default: versions.env), ARMOR=on (fern-armor on for every call, Chapter 30),
+# CONFIG (another config file, for Chapter 29's simulated model retirement),
 # TAG (the image tag; default: the Git commit). The project comes from GOOGLE_CLOUD_PROJECT, or .env.
 set -euo pipefail
+shopt -s inherit_errexit   # a failed build inside $(build) stops the deploy
+export MSYS2_ARG_CONV_EXCL="--startup-probe="   # Git Bash on Windows: keep the probe path as written
 cd "$(dirname "$0")/../.."
 P=${GOOGLE_CLOUD_PROJECT:-$(grep -E '^GOOGLE_CLOUD_PROJECT=' .env | cut -d= -f2-)}
 REGION=${REGION:-europe-west2}
@@ -26,6 +29,7 @@ tag() {  # the image tag: the commit, a mark if the working tree differs from it
   local t
   t=$(git rev-parse --short=12 HEAD)
   git diff --quiet HEAD -- deploy/gcp/gateway compose/litellm/fern_guard.py || t="$t-local"
+  [ -n "${CONFIG:-}" ] && t="$t-$(basename "$CONFIG" .yaml)"
   echo "${TAG:-$t}-${LITELLM_IMAGE##*:}${ARMOR:+-armor-$ARMOR}"
 }
 
@@ -33,7 +37,8 @@ stage() {  # a build folder with only the three files the image needs: never the
   local ctx
   ctx=$(mktemp -d)
   mkdir -p "$ctx/deploy/gcp/gateway" "$ctx/compose/litellm"
-  cp deploy/gcp/gateway/Dockerfile deploy/gcp/gateway/config.yaml "$ctx/deploy/gcp/gateway/"
+  cp deploy/gcp/gateway/Dockerfile "$ctx/deploy/gcp/gateway/"
+  cp "${CONFIG:-deploy/gcp/gateway/config.yaml}" "$ctx/deploy/gcp/gateway/config.yaml"
   cp compose/litellm/fern_guard.py "$ctx/compose/litellm/"
   if [ "${ARMOR:-}" = on ]; then
     sed -i 's/default_on: false              # fern-armor switch/default_on: true               # fern-armor switch/'       "$ctx/deploy/gcp/gateway/config.yaml"
@@ -84,7 +89,8 @@ images: ["$image"]
 options: {logging: CLOUD_LOGGING_ONLY}
 EOF
     $G builds submit "$ctx" --region="$REGION" --config="$ctx/cloudbuild.yaml" \
-      --gcs-source-staging-dir="gs://$P-switchboard-build/source" --suppress-logs >&2
+      --gcs-source-staging-dir="gs://$P-switchboard-build/source" --suppress-logs \
+      --service-account="projects/$P/serviceAccounts/switchboard-builder@$P.iam.gserviceaccount.com" >&2
   fi
   rm -rf "$ctx"
   echo "built $image in $(( $(date +%s) - s )) s" >&2
@@ -112,8 +118,10 @@ deploy() {  # $1 image, $2 "canary" or ""
 case ${1:-} in
   build) build ;;
   check) check ;;
-  deploy) deploy "${2:-$(build)}" ;;
-  canary) deploy "${2:-$(build)}" canary ;;
+  deploy|canary)
+    image=${2:-}
+    [ -n "$image" ] || image=$(build)
+    deploy "$image" "$([ "$1" = canary ] && echo canary || true)" ;;
   promote)
     $G run services update-traffic "$SERVICE" --region="$REGION" --to-latest >&2
     $G run services update-traffic "$SERVICE" --region="$REGION" --remove-tags=candidate >&2 ;;
@@ -124,7 +132,9 @@ case ${1:-} in
     $G run revisions list --service="$SERVICE" --region="$REGION" --sort-by=~metadata.creationTimestamp \
       --format='table(metadata.name,status.conditions[0].status:label=READY,spec.containers[0].image.basename():label=IMAGE,metadata.creationTimestamp.date("%H:%M:%S"):label=CREATED)'
     $G run services describe "$SERVICE" --region="$REGION" --format='value(status.traffic)' ;;
-  url) $G run services describe "$SERVICE" --region="$REGION" --format='value(status.url)' ;;
+  url) $G run services describe "$SERVICE" --region="$REGION" --format='value(metadata.annotations."run.googleapis.com/urls")' |
+    tr -d '[]"' | tr ',' '
+' | grep -E "^https://$SERVICE-[0-9]+\." ;;
   delete) $G run services delete "$SERVICE" --region="$REGION" ;;
   *) sed -n '2,17p' "$0"; exit 1 ;;
 esac

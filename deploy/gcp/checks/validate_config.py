@@ -12,7 +12,7 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parents[3]
-CONFIG = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "deploy" / "gcp" / "gateway" / "config.yaml"
+CONFIG = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else ROOT / "deploy" / "gcp" / "gateway" / "config.yaml"
 ALIASES = {"fern-fast", "fern-backup", "fern-embed"}            # the story's aliases: apps know only these names
 PRICED = {"gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-embedding-001"}  # list prices on file
 failures = 0

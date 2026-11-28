@@ -1,0 +1,14 @@
+run at 2026-11-28 13:55:33 UTC; python 3.12.10
+
+=== Teams and keys in the cloud gateway https://switchboard-gateway-your-project-number.europe-west2.run.app ===
+team customer-help: created, models fern-fast, fern-backup, fern-embed
+key ask-fern: created for team customer-help (sk-cOg...)
+team cards: created, models fern-fast, fern-backup
+key cards-assistant: created for team cards (sk-j_N...)
+team mortgages: created, models fern-fast, fern-backup, fern-embed
+key mortgage-helper: created for team mortgages (sk-diF...)
+team platform: created, models fern-fast, fern-backup, fern-embed
+key ci-smoke: created for team platform (sk-NhU...), budget USD 0.05
+limits: cards-assistant 3 requests a minute, team mortgages 2,000 tokens a minute
+saved the app keys in .run/keys/cloud.json
+secret switchboard-ci-key: new version with the ci-smoke key

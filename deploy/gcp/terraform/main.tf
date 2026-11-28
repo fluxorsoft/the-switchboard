@@ -113,8 +113,10 @@ locals {
     "switchboard-master-key" = "sk-${random_password.master_key.result}"
     "switchboard-salt-key"   = "sk-${random_password.salt_key.result}"
     "switchboard-ui-password" = random_password.ui.result
-    # Prisma (inside LiteLLM) reaches the database through the Cloud SQL connector's Unix socket
-    "switchboard-database-url" = "postgresql://litellm:${random_password.db.result}@localhost/litellm?host=/cloudsql/${local.connection_name}"
+    # LiteLLM reaches the database through the Cloud SQL connector's Unix socket, /cloudsql/<connection name>.
+    # The socket is named twice: as ?host= for Prisma, and percent-encoded as the host for libpq, because
+    # LiteLLM v1.111.0's migration lock drops ?host= before it connects (found in the lab; README, Part 7).
+    "switchboard-database-url" = "postgresql://litellm:${random_password.db.result}@${urlencode("/cloudsql/${local.connection_name}")}/litellm?host=/cloudsql/${local.connection_name}"
   }
 }
 
@@ -226,4 +228,30 @@ resource "google_service_account_iam_member" "github_is_deployer" {
   service_account_id = google_service_account.deployer.name
   role               = "roles/iam.workloadIdentityUser"
   member             = "principalSet://iam.googleapis.com/${google_iam_workload_identity_pool.github.name}/attribute.repository/${var.github_repository}"
+}
+
+# ---- Cloud Build's identity for laptop builds (deploy/gcp/gw.sh build) --------------------------------------------
+# Its own account with three narrow roles, rather than the Compute Engine default account.
+resource "google_service_account" "builder" {
+  account_id   = "switchboard-builder"
+  display_name = "Builds the gateway image in Cloud Build"
+}
+
+resource "google_storage_bucket_iam_member" "builder_source" {
+  bucket = google_storage_bucket.build.name
+  role   = "roles/storage.objectViewer"
+  member = google_service_account.builder.member
+}
+
+resource "google_artifact_registry_repository_iam_member" "builder_push" {
+  location   = google_artifact_registry_repository.gateway.location
+  repository = google_artifact_registry_repository.gateway.name
+  role       = "roles/artifactregistry.writer"
+  member     = google_service_account.builder.member
+}
+
+resource "google_project_iam_member" "builder_logs" {
+  project = var.project_id
+  role    = "roles/logging.logWriter"
+  member  = google_service_account.builder.member
 }

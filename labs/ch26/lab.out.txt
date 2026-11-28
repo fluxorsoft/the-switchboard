@@ -1,0 +1,46 @@
+run at 2026-11-28 13:58:00 UTC; python 3.12.10
+
+=== What runs: the Cloud Run service ===
+  revision:        switchboard-gateway-00003-wf4
+  image:           litellm:f5ee70f2f49b-v1.111.0
+  runs as:         switchboard-gateway@your-project-id.iam.gserviceaccount.com (no key file: tokens from the metadata server)
+  ingress:         all
+  CPU, memory:     1 vCPU, 2Gi; CPU always on: True
+  instances:       0 to 2
+  Cloud SQL:       your-project-id:europe-west2:switchboard-db (Unix socket, no authorised networks)
+  secret env:      LITELLM_MASTER_KEY <- Secret Manager switchboard-master-key (latest)
+  secret env:      LITELLM_SALT_KEY <- Secret Manager switchboard-salt-key (latest)
+  secret env:      UI_PASSWORD <- Secret Manager switchboard-ui-password (latest)
+  secret env:      DATABASE_URL <- Secret Manager switchboard-database-url (latest)
+  run.invoker on the service: nobody beyond project roles; allUsers: no
+
+=== Who may call it: two checks, two headers ===
+  no ID token, no key:            HTTP 403 (Cloud Run refuses; LiteLLM never sees it)
+  ID token, no LiteLLM key:       HTTP 401 Authentication Error, No api key passed in.
+  ID token, a made-up key:        HTTP 401 Authentication Error, Invalid API key provided.
+
+=== A call through it: Ask Fern's clean question, five times ===
+  call 1                     200   4.17s  fern-fast                    in   72 out   33  $0.0001041  cost header 0.00010410000000000001 | Our Leeds branch opens at 9:00 AM, Monday to Saturday.   If you need more details, please 
+  call 2                     200   3.23s  fern-fast                    in   72 out   31  $0.0000991  cost header 9.91e-05 | The Leeds branch opens at 9:00 AM, Monday to Friday. If you need more details, please call
+  call 3                     200   2.78s  fern-fast                    in   72 out   16  $0.0000616  cost header 6.16e-05 | Our Leeds branch opens at 9:00 AM, Monday to Friday.
+  call 4                     200   3.30s  fern-fast                    in   72 out   16  $0.0000616  cost header 6.16e-05 | Our Leeds branch opens at 9:00 AM, Monday to Friday.
+  call 5                     200   2.67s  fern-fast                    in   72 out   16  $0.0000616  cost header 6.16e-05 | Our Leeds branch opens at 9:00 AM, Monday to Friday.
+  median 3.23 s from this laptop to London, to Gemini on global and back (the gateway's own time: header x-litellm-response-duration-ms 471.4629650115967)
+
+=== A fallback: fern-fast made to fail on purpose (LiteLLM's mock_testing_fallbacks) ===
+  fern-fast, forced to fail  400   2.60s  Mock testing request params are disabled on this proxy: mock_testing_fallbacks. An admin can enable them by setting `general_settings.dangerously_allow_mock_testing_request_params: true` in config.yaml. This setting cann 
+  answered by group None, fallbacks tried None
+
+=== Embeddings on the global endpoint ===
+  fern-embed: HTTP 200 in 3.40 s, 3072 numbers, 8 tokens
+
+=== The records: spend rows in Cloud SQL, read through the gateway's API ===
+  /spend/logs: HTTP 200, 9 rows
+  2026-11-28T13:58:59  ask-fern         team customer-help  fern-embed   success tokens 8/0 USD 0.0000012
+  2026-11-28T13:58:57  ask-fern         team customer-help  fern-fast    failure tokens 0/0 USD 0.0000000
+  2026-11-28T13:58:54  ask-fern         team customer-help  fern-fast    success tokens 72/16 USD 0.0000616
+  2026-11-28T13:58:51  ask-fern         team customer-help  fern-fast    success tokens 72/16 USD 0.0000616
+  2026-11-28T13:58:47  ask-fern         team customer-help  fern-fast    success tokens 72/16 USD 0.0000616
+  2026-11-28T13:58:44  ask-fern         team customer-help  fern-fast    success tokens 72/31 USD 0.0000991
+
+measured Gemini cost of this lab: $0.000388
