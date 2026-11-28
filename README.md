@@ -205,6 +205,7 @@ repository are the outputs of the live test.
 
 | Ch. | Lab | Gateways | What it shows |
 |---|---|---|---|
+| 1 | `labs/ch01` | none | the real `make help` |
 | 3 | `labs/ch03` | none | licence files at the LiteLLM tag; no response cache in MLflow 3.18.0's code |
 | 4 | `labs/ch04` (`make check`) | none | your setup, and one tiny Gemini call |
 | 5 | `labs/ch05` | none | Ask Fern v0 straight to Gemini: request and response, tokens, a three-turn chat, temperature, streaming, embeddings, and seven problems measured |
@@ -227,7 +228,7 @@ repository are the outputs of the live test.
 | 24 | `labs/ch24` | L | traffic from three teams, and the bird's-eye dashboard's numbers |
 | 25 | `labs/ch25` | L M A | a ten-question golden set, as each model |
 
-Chapters 1, 2, 22 and 23 have no lab of their own (Chapter 2's examples come from Chapter 5's lab).
+Chapters 2, 22 and 23 have no lab of their own (Chapter 2's examples come from Chapter 5's lab).
 
 ## What a lab session costs
 

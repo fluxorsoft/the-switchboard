@@ -1,0 +1,19 @@
+$ make help    (in a fresh clone of the-switchboard, 28 November 2026)
+  make help            this list
+  make env             write .env from .env.example with random lab secrets (keeps an existing .env)
+  make certs           write certs/ca-bundle.pem: public roots, plus EXTRA_CA_FILE if set (run it before make venv)
+  make venv            make .venv with the lab's Python packages (Python 3.11 or newer)
+  make check           Chapter 4: check Docker, memory, gcloud, your ADC file, the project and its APIs
+  make litellm-up      start LiteLLM (port 4000) with PostgreSQL, Prometheus, Grafana
+  make mlflow-up       start MLflow with its AI Gateway (port 5050)
+  make apisix-up       start APISIX (port 9080) and Redis
+  make presidio-up     Chapter 16: Presidio's analyzer alone (port 5002), no gateway
+  make token           APISIX: render its route file with a fresh Google access token (lasts about an hour)
+  make lab             run one chapter's lab: make lab CH=10 GW=litellm (GW only where the lab needs a gateway)
+  make mlflow-judge    Chapter 17: add the LLM-judge guardrail to MLflow's fern-fast (mlflow-judge-remove takes it off)
+  make armor-create    Chapter 16: create the Model Armor template switchboard-fern (europe-west2)
+  make armor-delete    Chapter 16: delete it again
+  make status          what is running, and how much memory each container uses
+  make logs            follow one container's log: make logs C=litellm
+  make down            stop and remove the containers (PostgreSQL, Prometheus and Grafana data stay); delete the rendered token
+  make purge           the same as down, and delete every switchboard volume (all records, metrics and dashboards)

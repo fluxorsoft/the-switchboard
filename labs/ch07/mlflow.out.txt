@@ -1,24 +1,24 @@
-run at 2026-11-28 12:10:09 UTC; python 3.12.10
+run at 2026-11-28 13:05:08 UTC; python 3.12.10
 
 === 1. What the platform team set up (as admin) ===
   secret fern-vertex-global         provider vertex_ai, auth_mode default_chain, location global, stored value: (none)
   secret fern-vertex-us-central1    provider vertex_ai, auth_mode default_chain, location us-central1, stored value: (none)
   secret fern-vertex-europe-west2   provider vertex_ai, auth_mode default_chain, location europe-west2, stored value: (none)
-  endpoint fern-embed   usage_tracking True, fallback -, models ['gemini-embedding-001 (primary)']
-  endpoint fern-broken  usage_tracking True, fallback SEQUENTIAL, models ['gemini-3.5-flash-lite (primary)', 'gemini-3.1-flash-lite (fallback)']
-  endpoint fern-backup  usage_tracking True, fallback -, models ['gemini-3.1-flash-lite (primary)']
   endpoint fern-fast    usage_tracking True, fallback SEQUENTIAL, models ['gemini-3.5-flash-lite (primary)', 'gemini-3.1-flash-lite (fallback)']
+  endpoint fern-embed   usage_tracking True, fallback -, models ['gemini-embedding-001 (primary)']
+  endpoint fern-backup  usage_tracking True, fallback -, models ['gemini-3.1-flash-lite (primary)']
+  endpoint fern-broken  usage_tracking True, fallback SEQUENTIAL, models ['gemini-3.5-flash-lite (primary)', 'gemini-3.1-flash-lite (fallback)']
 
 === 2. Ask Fern v1 through MLflow: the OpenAI-style call, with model = the endpoint name ===
-fern-fast (user ask-fern)  200   4.58s  gemini-3.5-flash-lite        in   72 out   20  $0.0000716  | The Leeds branch opens at nine in the morning on weekdays. It is closed on Saturdays and S
-fern-fast, second call     200   4.73s  gemini-3.5-flash-lite        in   72 out   16  $0.0000616  | Our Leeds branch opens at 9:00 AM, Monday to Friday.
+fern-fast (user ask-fern)  200  10.51s  gemini-3.5-flash-lite        in   72 out   16  $0.0000616  | Our Leeds branch opens at 9:00 AM, Monday to Friday.
+fern-fast, second call     200   7.28s  gemini-3.5-flash-lite        in   72 out   16  $0.0000616  | Our Leeds branch opens at 9:00 AM, Monday to Friday.
   provider in the answer: vertex_ai
 
 === 3. Streaming ===
-fern-fast, stream          200   2.61s  gemini-3.5-flash-lite        in   72 out   25  $0.0000841  first words 2.60s, 4 chunks | You can freeze or report your lost card in the Fernhollow Bank app. You can also call us d
+fern-fast, stream          200   8.28s  gemini-3.5-flash-lite        in   72 out   24  $0.0000816  first words 8.08s, 4 chunks | You can freeze your card instantly in the Fernhollow Bank app. You can also call us to rep
 
 === 4. Embeddings ===
-  POST /gateway/fern-embed/mlflow/invocations: HTTP 200 1.51s, 3072 numbers, usage {'prompt_tokens': None, 'total_tokens': None}
+  POST /gateway/fern-embed/mlflow/invocations: HTTP 500 12.01s, 0 numbers, usage Internal Server Error
   (the OpenAI-style /gateway/mlflow/v1/embeddings route answered 400 "No endpoint name found" when tried)
 
 === 5. No login, and a user that may not use the endpoint ===

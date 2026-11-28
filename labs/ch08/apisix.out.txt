@@ -1,21 +1,21 @@
-run at 2026-11-28 12:38:10 UTC; python 3.12.10
+run at 2026-11-28 13:07:07 UTC; python 3.12.10
 
 === 1. What the route file holds (compose/apisix/apisix.yaml.tmpl, rendered by make token) ===
   8 routes: fern-fast, fern-fast-cached, fern-backup, fern-broken, fern-split, fern-slow, fern-metered, fern-embed
   3 consumers (apps): ask_fern, cards_assistant, mortgage_helper; consumer groups (teams): customer-help, cards, mortgages
 
 === 2. Ask Fern v1 through APISIX: the OpenAI-style call, with the alias in "model" ===
-fern-fast (ask_fern)       200   1.08s  google/gemini-3.5-flash-lite in   72 out   20  $0.0000716  | Our Leeds branch opens at nine in the morning on weekdays. It is closed on Saturdays and S
+fern-fast (ask_fern)       200   0.85s  google/gemini-3.5-flash-lite in   72 out   20  $0.0000716  | Our Leeds branch opens at nine in the morning on weekdays. It is closed on Saturdays and S
 
 === 3. Streaming ===
-fern-fast, stream          200   1.18s  google/gemini-3.5-flash-lite in   72 out   26  $0.0000866  first words 1.03s, 3 chunks | Open the Fernhollow Bank app to freeze your card immediately.   You can also call us to re
+fern-fast, stream          200   0.97s  google/gemini-3.5-flash-lite in   72 out   22  $0.0000766  first words 0.76s, 4 chunks | Open the Fernhollow Bank app to freeze your card immediately. You can also call us to repo
 
 === 4. Embeddings ===
-  fern-embed: HTTP 200 1.27s, 3072 numbers, usage {'prompt_tokens': 8, 'total_tokens': 8}
+  fern-embed: HTTP 200 0.35s, 3072 numbers, usage {'total_tokens': 8, 'prompt_tokens': 8}
 
 === 5. No key, and an alias with no route ===
-no key                     401   0.31s  Missing API key in request 
-model fern-unknown         404   0.28s  {'error_msg': '404 Route Not Found'} 
+no key                     401   0.03s  Missing API key in request 
+model fern-unknown         404   0.02s  {'error_msg': '404 Route Not Found'} 
 
 === 6. The token in the route file: when it was rendered, and how long it lasts ===
   the token expires in 59 minutes; scope email https://www.googleapis.com/auth/cloud-platform https:/

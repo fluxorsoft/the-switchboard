@@ -1,4 +1,4 @@
-run at 2026-11-28 12:42:27 UTC; python 3.12.10
+run at 2026-11-28 13:07:22 UTC; python 3.12.10
 
 === 1. Network: what listens, and where ===
   [PASS] switchboard-apisix ports bound to 127.0.0.1 only: 127.0.0.1:9080/tcp, 127.0.0.1:9091/tcp
