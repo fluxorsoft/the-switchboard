@@ -52,6 +52,43 @@ def call(label, user, app="ask-fern", **kw):
     return r
 
 
+def records(started):
+    header("The records: spend rows (Cloud SQL) and request logs (Cloud Logging)")
+    rows = requests.get(gw.base + "/spend/logs", headers=ADMIN, timeout=120).json()
+    rows = [r for r in rows if str(r.get("startTime", "")) >= started[:19]]
+    by = {}
+    for r in rows:
+        k = (r.get("metadata", {}).get("user_api_key_alias") or "?", r.get("status"))
+        by[k] = by.get(k, 0) + 1
+    print(f"  {len(rows)} spend rows since {started}:")
+    for (k, st), n in sorted(by.items()):
+        print(f"    {k:<16} {st:<8} {n}")
+    blocked = [r for r in rows if r.get("status") == "failure"]
+    if blocked:
+        g = (blocked[0].get("metadata") or {}).get("guardrail_information") or []
+        print(f"  a blocked row's guardrail record: {json.dumps(g)[:300]}")
+    texts = sum(1 for r in rows if (r.get("messages") not in (None, "", {}, []) or r.get("response") not in (None, "", {}, [])))
+    print(f"  rows that keep the prompt or answer text: {texts} (store_prompts_in_spend_logs is false)")
+    spend = sum(float(r.get("spend") or 0) for r in rows)
+    print(f"  spend in those rows: USD {spend:.6f}")
+    logs = gcloud("logging", "read", f'resource.type="cloud_run_revision" AND resource.labels.service_name="{SERVICE}" '
+                  f'AND timestamp>="{started}"', "--limit=1000", "--format=json", f"--project={PROJECT}")
+    entries = json.loads(logs or "[]")
+    reqs = [e for e in entries if "httpRequest" in e]
+    codes = {}
+    for e in reqs:
+        c = e["httpRequest"].get("status")
+        codes[c] = codes.get(c, 0) + 1
+    print(f"  Cloud Logging: {len(entries)} entries, {len(reqs)} request logs by status {dict(sorted(codes.items()))}")
+    for needle in ("4111", "00012345", "07700 900123"):
+        hits = sum(needle in json.dumps(e) for e in entries)
+        print(f"  log entries holding {needle!r}: {hits}")
+
+
+if len(sys.argv) > 2 and sys.argv[1] == "records":  # python labs/ch30/lab.py records <start time, UTC>
+    records(sys.argv[2])
+    sys.exit(0)
+
 stamp()
 header("Every control, as deployed")
 svc = json.loads(gcloud("run", "services", "describe", SERVICE, f"--region={REGION}", "--format=json"))
@@ -74,7 +111,7 @@ times = []
 for k in ("clean", "howto", "clean", "howto"):
     r = call(k, PROMPTS[k])
     times.append(r.seconds)
-print(f"  median {statistics.median(times):.2f} s (Chapter 26, without Model Armor: about 3.3 s from this laptop)")
+print(f"  median {statistics.median(times):.2f} s (compare labs/ch29/probe.py on the revision without Model Armor)")
 
 header("Limits: the cards assistant sends five requests in a minute")
 for i in range(5):
@@ -154,35 +191,6 @@ header("What was stopped, and by what")
 for risk, label, stopped, verdict in results:
     print(f"  {risk}  {label:<28} {stopped}{'; ' + verdict if verdict else ''}")
 
-header("The records: spend rows (Cloud SQL) and request logs (Cloud Logging)")
-time.sleep(70)
-rows = requests.get(gw.base + "/spend/logs/v2?page_size=100", headers=ADMIN, timeout=120).json().get("data") or []
-rows = [r for r in rows if str(r.get("startTime", "")) >= started[:19]]
-by = {}
-for r in rows:
-    k = (r.get("metadata", {}).get("user_api_key_alias") or "?", r.get("status"))
-    by[k] = by.get(k, 0) + 1
-print(f"  {len(rows)} spend rows since {started}:")
-for (k, st), n in sorted(by.items()):
-    print(f"    {k:<16} {st:<8} {n}")
-blocked = [r for r in rows if r.get("status") == "failure"]
-if blocked:
-    g = (blocked[0].get("metadata") or {}).get("guardrail_information") or []
-    print(f"  a blocked row's guardrail record: {json.dumps(g)[:300]}")
-texts = sum(1 for r in rows if (r.get("messages") not in (None, "", {}, []) or r.get("response") not in (None, "", {}, [])))
-print(f"  rows that keep the prompt or answer text: {texts} (store_prompts_in_spend_logs is false)")
-spend = sum(float(r.get("spend") or 0) for r in rows)
-print(f"  spend in those rows: USD {spend:.6f}")
-logs = gcloud("logging", "read", f'resource.type="cloud_run_revision" AND resource.labels.service_name="{SERVICE}" '
-              f'AND timestamp>="{started}"', "--limit=1000", "--format=json", f"--project={PROJECT}")
-entries = json.loads(logs or "[]")
-reqs = [e for e in entries if "httpRequest" in e]
-codes = {}
-for e in reqs:
-    c = e["httpRequest"].get("status")
-    codes[c] = codes.get(c, 0) + 1
-print(f"  Cloud Logging: {len(entries)} entries, {len(reqs)} request logs by status {dict(sorted(codes.items()))}")
-for needle in ("4111", "00012345", "07700 900123"):
-    hits = sum(needle in json.dumps(e) for e in entries)
-    print(f"  log entries holding {needle!r}: {hits}")
+time.sleep(70)  # spend rows are written about once a minute
+records(started)
 print(f"\nmeasured Gemini cost of this lab (from the answers' tokens): ${spent:.6f}")
