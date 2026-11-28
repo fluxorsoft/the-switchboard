@@ -30,8 +30,10 @@ anything that started with a deploy. It never needs a pull request; the fix that
 ### Answers come from fern-backup (a model retired, or fern-fast failing)
 
 Signs: `probe.py` shows `answered by {'fern-backup': ...}` and every call needed a fallback; the smoke test FAILs
-"fern-fast answers by itself"; Cloud Logging has Vertex AI 404s ("Publisher model ... was not found"); spend rows
-by model group move to `fern-backup`. Customers still get answers, from the other model, a little slower.
+"fern-fast answers by itself"; spend rows by model group move to `fern-backup`; responses carry
+`x-litellm-attempted-fallbacks: 1`. Cloud Logging shows **nothing**: at `LITELLM_LOG=WARNING`, LiteLLM writes no
+line for a fallback that worked (Chapter 29), so alert on the spend rows or a scheduled smoke test, not on log
+lines. Customers still get answers, from the other model.
 
 1. If a deploy just happened: `gw.sh rollback` to the revision before it, then `smoke.py`.
 2. If no deploy happened, Google may have retired or moved the model: check the model's page and the

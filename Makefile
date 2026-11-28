@@ -28,7 +28,7 @@ ALL     := $(COMPOSE) -f compose/litellm.yaml -f compose/mlflow.yaml -f compose/
 	armor-create armor-delete stats
 
 help:  ## this list
-	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-15s %s\n", $$1, $$2}'
+	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-15s %s\n", $$1, $$2}'
 
 env:  ## write .env from .env.example with random lab secrets (keeps an existing .env)
 	bash scripts/new-env.sh
@@ -101,3 +101,24 @@ down:  ## stop and remove the containers (PostgreSQL, Prometheus and Grafana dat
 purge:  ## the same as down, and delete every switchboard volume (all records, metrics and dashboards)
 	$(ALL) down -v --remove-orphans
 	rm -rf .run/apisix .run/keys
+
+# ---- Part 7: the gateway on Google Cloud (Chapters 26 to 30). README, Part 7. ----------------------------------
+.PHONY: cloud-up cloud-check cloud-smoke cloud-lab cloud-down
+
+cloud-up:  ## Chapter 26: Terraform, build, deploy, teams and keys, measure (about USD 0.11 an hour until cloud-down)
+	bash labs/ch26/run.sh
+
+cloud-check:  ## Chapter 28: the checks the pull request runs (yamllint, the rules, the image starts)
+	$(PY) -m yamllint -c .yamllint.yaml deploy/gcp/gateway/config.yaml .github/workflows
+	$(PY) deploy/gcp/checks/validate_config.py
+	GOOGLE_CLOUD_PROJECT=ci-check bash deploy/gcp/gw.sh check
+
+cloud-smoke:  ## the smoke test on the live cloud gateway
+	PYTHONIOENCODING=utf-8 $(PY) deploy/gcp/smoke.py
+
+cloud-lab:  ## Chapter 29 or 30 on the cloud gateway: make cloud-lab CH=29
+	@[ -n "$(CH)" ] || { echo 'Say which chapter: make cloud-lab CH=29'; exit 1; }
+	bash labs/ch$(CH)/run.sh 2>&1 | $(PY) scripts/scrub.py | tee labs/ch$(CH)/run.out.txt
+
+cloud-down:  ## tear down everything Part 7 made, and list what is left
+	bash deploy/gcp/teardown.sh

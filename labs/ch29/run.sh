@@ -3,6 +3,7 @@
 #   bash labs/ch29/run.sh 2>&1 | python scripts/scrub.py | tee labs/ch29/run.out.txt
 #
 #   A. an upgrade: a new LiteLLM pin as a candidate revision, the smoke test, all the traffic, then a rollback
+#   ONLY=B bash labs/ch29/run.sh   runs part B alone (GOOD=<revision> names the good revision; default: the serving one)
 #   B. a model retirement: fern-fast pointed at a model Google has retired; the fallback carries the traffic;
 #      the signals that show it; the fix
 # About 60 small calls and two image builds: under USD 0.05 in all.
@@ -17,6 +18,7 @@ serving() { gcloud --quiet --project="$P" run services describe switchboard-gate
   --format='value(status.traffic[0].revisionName)'; }
 quiet() { grep -v -E 'FutureWarning|warnings.warn|^\s*$' | sed 's/\.\.\.\.*/.../g'; }
 
+if [ "${ONLY:-}" != B ]; then
 step "Before: the revisions, and what the live gateway reports"
 bash deploy/gcp/gw.sh revisions 2>&1 | quiet
 GOOD=$(serving)
@@ -48,6 +50,8 @@ echo "what the old revision said about the database the new version had migrated
 gcloud --quiet --project="$P" logging read "resource.type=\"cloud_run_revision\" AND resource.labels.service_name=\"switchboard-gateway\" AND timestamp>=\"$(date -u -d '-15 min' +%Y-%m-%dT%H:%M:%SZ)\" AND (textPayload:\"migration\" OR jsonPayload.message:\"migration\")" \
   --limit 8 --format='value(resource.labels.revision_name,textPayload,jsonPayload.message)' 2>/dev/null | cut -c1-220 || true
 
+fi
+GOOD=${GOOD:-$(serving)}
 step "B1. A model retirement: the config check stops it at the pull request"
 $PY deploy/gcp/checks/validate_config.py labs/ch29/config-retired.yaml | grep -E 'FAIL|failed' || true
 
@@ -68,7 +72,7 @@ $PY -u labs/ch29/probe.py 10
 step "B4. The signals: the smoke test, the 404s in Cloud Logging, the spend rows by model group"
 $PY -u deploy/gcp/smoke.py | grep -E 'FAIL|checks passed' || true
 sleep 20
-echo "Vertex 404s logged by the gateway in the last 10 minutes:"
+echo "log lines about the 404s at LITELLM_LOG=WARNING in the last 10 minutes (LiteLLM logs no line for a fallback that worked):"
 gcloud --quiet --project="$P" logging read "resource.type=\"cloud_run_revision\" AND resource.labels.revision_name=\"$RETIRED\" AND (textPayload:\"404\" OR jsonPayload.message:\"404\" OR jsonPayload.message:\"was not found\")" \
   --freshness=10m --limit 200 --format='value(timestamp)' 2>/dev/null | wc -l
 $PY -u - <<'EOF'
@@ -78,7 +82,8 @@ import requests
 from cloud import gateway
 time.sleep(60)  # spend rows are written about once a minute
 gw = gateway()
-rows = requests.get(gw.base + "/spend/logs/v2?page_size=40", headers=gw.auth("admin")[0], timeout=120).json().get("data") or []
+rows = requests.get(gw.base + "/spend/logs", headers=gw.auth("admin")[0], timeout=120).json()
+rows = sorted(rows, key=lambda r: str(r.get("startTime")), reverse=True)
 recent = [r for r in rows if r.get("model_group") in ("fern-fast", "fern-backup")][:10]
 print("the last 10 chat rows by model group:", dict(collections.Counter(r.get("model_group") for r in recent)))
 EOF
@@ -90,5 +95,5 @@ echo "fixed in $(( $(date +%s) - s )) s"
 $PY -u labs/ch29/probe.py 5
 $PY -u deploy/gcp/smoke.py | tail -2
 
-step "After: the revisions (the upgraded $UPGRADED and the retired $RETIRED stay, with no traffic, until deleted)"
+step "After: the revisions (the upgraded ${UPGRADED:-} and the retired ${RETIRED:-} stay, with no traffic, until deleted)"
 bash deploy/gcp/gw.sh revisions 2>&1 | quiet

@@ -112,6 +112,8 @@ deploy() {  # $1 image, $2 "canary" or ""
     --set-secrets=LITELLM_MASTER_KEY=switchboard-master-key:latest,LITELLM_SALT_KEY=switchboard-salt-key:latest,UI_PASSWORD=switchboard-ui-password:latest,DATABASE_URL=switchboard-database-url:latest \
     --set-env-vars=GOOGLE_CLOUD_PROJECT="$P",UI_USERNAME=admin,STORE_MODEL_IN_DB=False,JSON_LOGS=True,LITELLM_LOG=WARNING \
     --labels=app=the-switchboard,team=platform "${extra[@]}" >&2
+  # after a rollback the traffic is pinned to one revision; a full deploy takes it back to the newest
+  [ "${2:-}" = canary ] || $G run services update-traffic "$SERVICE" --region="$REGION" --to-latest >/dev/null
   echo "deployed $image in $(( $(date +%s) - s )) s" >&2
 }
 

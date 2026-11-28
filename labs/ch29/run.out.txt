@@ -1,0 +1,104 @@
+
+=== Before: the revisions, and what the live gateway reports (14:19:23 UTC) ===
+NAME                           READY  IMAGE                                                                            CREATED
+switchboard-gateway-00006-xom  True   litellm@sha256:2ca6d20e32560b5b2342a1748cc148b02e1f0b7216dab43f53f5ff88acb31a07  14:17:05
+switchboard-gateway-00004-zev  True   litellm@sha256:6fa3a2b3113662e573fa59fbdaaa587581e4b9fc317a4055ea11eface84fd2c2  14:03:46
+switchboard-gateway-00003-wf4  True   litellm@sha256:b85023a589055911fe8a5f88bdd6098639841997f5881be691d1f801a421f062  13:51:32
+switchboard-gateway-00002-rsj  False  litellm@sha256:b85023a589055911fe8a5f88bdd6098639841997f5881be691d1f801a421f062  13:36:23
+switchboard-gateway-00001-2q7  False  litellm:f5ee70f2f49b-v1.111.0                                                    13:30:50
+{'latestRevision': True, 'percent': 100, 'revisionName': 'switchboard-gateway-00006-xom'}
+serving now: switchboard-gateway-00006-xom
+  readiness: HTTP 200, LiteLLM None, database connected
+  3 calls: answered by {'fern-fast': 3}; 0 needed a fallback; errors none; median 1.43 s; USD 0.000195
+
+=== A1. Upgrade: build ghcr.io/berriai/litellm:v1.112.0-rc.1 with the same config, deploy it as a candidate (no traffic) (14:20:07 UTC) ===
+built europe-west2-docker.pkg.dev/your-project-id/switchboard/litellm:405dc75ef58e-v1.112.0-rc.1 in 168 s
+Service [switchboard-gateway] revision [switchboard-gateway-00009-hej] has been deployed and is serving 0 percent of traffic.
+The revision can be reached directly at https://candidate---switchboard-gateway-xxxxxxxxxx-nw.a.run.app
+deployed europe-west2-docker.pkg.dev/your-project-id/switchboard/litellm:405dc75ef58e-v1.112.0-rc.1 in 84 s
+build and candidate deploy: 253 s
+
+=== A2. The smoke test on the candidate (14:24:20 UTC) ===
+run at 2026-11-28 14:24:23 UTC; python 3.12.10
+
+=== Smoke test of https://candidate---switchboard-gateway-your-project-number.europe-west2.run.app ===
+  PASS  Cloud Run refuses a call with no Google ID token: HTTP 403
+  PASS  the gateway is alive (ID token, no LiteLLM key needed): HTTP 200
+  PASS  LiteLLM refuses a call with no key: HTTP 401
+  fern-fast                  200   1.73s  fern-fast                    in   71 out    1  $0.0000238  | OK
+  PASS  fern-fast answers by itself (no fallback): HTTP 200, model group fern-fast, fallbacks tried 0
+  fern-backup                200   1.23s  fern-backup                  in   71 out    2  $0.0000208  | OK.
+  PASS  fern-backup answers: HTTP 200
+  PASS  fern-embed answers: HTTP 200, 3072 numbers
+  PASS  fern-pii blocks a card number before the model sees it: HTTP 400 Blocked by fern-pii: remove account or card numbers and try again.
+
+7 of 7 checks passed
+
+=== A3. All the traffic to the candidate, then the smoke test on the live service (14:24:32 UTC) ===
+Traffic:
+  100% LATEST (currently switchboard-gateway-00009-hej)
+traffic moved in 13 s
+  readiness: HTTP 200, database connected
+  LiteLLM version (header x-litellm-version): {'1.112.0rc1': 5}
+  5 calls: answered by {'fern-fast': 5}; 0 needed a fallback; errors none; median 1.20 s; USD 0.000361
+  PASS  fern-pii blocks a card number before the model sees it: HTTP 400 Blocked by fern-pii: remove account or card numbers and try again.
+
+7 of 7 checks passed
+
+=== A4. Roll back: all the traffic to the old revision switchboard-gateway-00006-xom (no build, no new image) (14:25:09 UTC) ===
+Traffic:
+  100% switchboard-gateway-00006-xom
+rolled back in 75 s
+  readiness: HTTP 200, database connected
+  LiteLLM version (header x-litellm-version): {'1.111.0': 5}
+  5 calls: answered by {'fern-fast': 5}; 0 needed a fallback; errors none; median 1.22 s; USD 0.000308
+what the old revision said about the database the new version had migrated:
+switchboard-gateway-00006-xom		Database has 12 migration(s) applied that are NEWER than any migration this LiteLLM version ships. This usually means the database was migrated by a newer LiteLLM deployment. Some API endpo
+switchboard-gateway-00006-xom		Database has 12 migration(s) applied that are NEWER than any migration this LiteLLM version ships. This usually means the database was migrated by a newer LiteLLM deployment. Some API endpo
+
+=== Part B, first run (14:26 to 14:29 UTC): NOT VALID. After the rollback in A4 the traffic was pinned to one revision, so
+=== gw.sh deploy made the retired revision but sent it no traffic: the calls below B2 all went to the good revision.
+=== Fixed: gw.sh deploy now ends with update-traffic --to-latest. Part B again, with ONLY=B: ===
+
+=== B1. A model retirement: the config check stops it at the pull request (14:29:35 UTC) ===
+  FAIL  fern-fast: vertex_ai/gemini-1.5-flash-002 is a Google model with a list price on file: unknown or unpriced model
+1 rule(s) failed
+
+=== B2. The model retires under a running gateway (simulated: a revision whose fern-fast is the retired model) (14:29:35 UTC) ===
+Service [switchboard-gateway] revision [switchboard-gateway-00009-hej] has been deployed and is serving 0 percent of traffic.
+deployed europe-west2-docker.pkg.dev/your-project-id/switchboard/litellm:088c4a25d997-config-retired-v1.111.0 in 104 s
+serving now: switchboard-gateway-00008-cfz
+
+=== B3. Customers still get answers: the fallback carries the traffic (14:31:27 UTC) ===
+  readiness: HTTP 200, database connected
+  LiteLLM version (header x-litellm-version): {'1.111.0': 10}
+  10 calls: answered by {'fern-backup': 10}; 10 needed a fallback; errors none; median 1.18 s; USD 0.000491
+
+=== B4. The signals: the smoke test, the 404s in Cloud Logging, the spend rows by model group (14:31:45 UTC) ===
+  FAIL  fern-fast answers by itself (no fallback): HTTP 200, model group fern-backup, fallbacks tried 1
+6 of 7 checks passed
+Vertex 404s logged by the gateway in the last 10 minutes:
+0
+the last 10 chat rows by model group: {'fern-fast': 2, 'fern-backup': 8}
+
+=== B5. The fix: roll back to the last good revision (a minute), then the smoke test (14:33:26 UTC) ===
+Traffic:
+  100% switchboard-gateway-00006-xom
+fixed in 50 s
+  readiness: HTTP 200, database connected
+  LiteLLM version (header x-litellm-version): {'1.111.0': 5}
+  5 calls: answered by {'fern-fast': 5}; 0 needed a fallback; errors none; median 1.14 s; USD 0.000318
+
+7 of 7 checks passed
+
+=== After: the revisions (run by hand at 14:36:02 UTC; the first run stopped here on an unset variable, now fixed) ===
+NAME                           READY  IMAGE                                                                            CREATED
+switchboard-gateway-00008-cfz  True   litellm@sha256:6fa3a2b3113662e573fa59fbdaaa587581e4b9fc317a4055ea11eface84fd2c2  14:29:47
+switchboard-gateway-00007-r74  True   litellm@sha256:6fa3a2b3113662e573fa59fbdaaa587581e4b9fc317a4055ea11eface84fd2c2  14:26:51
+switchboard-gateway-00009-hej  True   litellm@sha256:35362921d392f65086d69fe888ffc3c94f0040fc183ed0694d9ebee3bef4c958  14:23:04
+switchboard-gateway-00006-xom  True   litellm@sha256:2ca6d20e32560b5b2342a1748cc148b02e1f0b7216dab43f53f5ff88acb31a07  14:17:05
+switchboard-gateway-00004-zev  True   litellm@sha256:6fa3a2b3113662e573fa59fbdaaa587581e4b9fc317a4055ea11eface84fd2c2  14:03:46
+switchboard-gateway-00003-wf4  True   litellm@sha256:b85023a589055911fe8a5f88bdd6098639841997f5881be691d1f801a421f062  13:51:32
+switchboard-gateway-00002-rsj  True   litellm@sha256:b85023a589055911fe8a5f88bdd6098639841997f5881be691d1f801a421f062  13:36:23
+switchboard-gateway-00001-2q7  True   litellm@sha256:b85023a589055911fe8a5f88bdd6098639841997f5881be691d1f801a421f062  13:30:50
+{'percent': 100, 'revisionName': 'switchboard-gateway-00006-xom'}

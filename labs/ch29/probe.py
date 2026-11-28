@@ -2,7 +2,7 @@
 
     python labs/ch29/probe.py [calls]
 
-Prints the LiteLLM version and database state the serving revision reports, then sends Ask Fern's clean question
+Prints the database state the serving revision reports and its LiteLLM version (a response header), then sends Ask Fern's clean question
 `calls` times (default 5) and counts which model group answered and how many needed a fallback.
 """
 import statistics
@@ -20,8 +20,8 @@ gw = gateway()
 r = requests.get(gw.base + "/health/readiness", headers={"X-Serverless-Authorization": f"Bearer {id_token()}"},
                  timeout=300)
 body = r.json() if r.ok else {}
-print(f"  readiness: HTTP {r.status_code}, LiteLLM {body.get('litellm_version')}, database {body.get('db')}")
-groups, fallbacks, secs, usd, errors = Counter(), 0, [], 0.0, Counter()
+print(f"  readiness: HTTP {r.status_code}, database {body.get('db')}")
+groups, fallbacks, secs, usd, errors, versions = Counter(), 0, [], 0.0, Counter(), Counter()
 for _ in range(n):
     r = chat(gw, PROMPTS["clean"], max_tokens=60)
     if r.ok:
@@ -31,5 +31,7 @@ for _ in range(n):
     else:
         errors[r.status] += 1
     secs.append(r.seconds)
+    versions[r.headers.get("x-litellm-version")] += 1
+print(f"  LiteLLM version (header x-litellm-version): {dict(versions)}")
 print(f"  {n} calls: answered by {dict(groups) or 'nobody'}; {fallbacks} needed a fallback; errors {dict(errors) or 'none'}; "
       f"median {statistics.median(secs):.2f} s; USD {usd:.6f}")
