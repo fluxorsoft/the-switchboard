@@ -4,7 +4,7 @@
 #
 # Credentials: none in this file. Cloud Run runs LiteLLM as the service account switchboard-gateway, and LiteLLM
 # finds its token on the metadata server (Application Default Credentials). The keys and the database URL come from
-# Secret Manager as environment variables (deploy/gcp/deploy.sh).
+# Secret Manager as environment variables (deploy/gcp/gw.sh).
 model_list:
   # The primary chat model, on Vertex AI's global endpoint
   - model_name: fern-fast
@@ -12,12 +12,14 @@ model_list:
       model: vertex_ai/gemini-3.5-flash-lite
       vertex_project: os.environ/GOOGLE_CLOUD_PROJECT
       vertex_location: global
+      timeout: 20                    # Chapter 28: a stuck call gives up after 20 s (then the fallback)
   # The fallback when fern-fast fails
   - model_name: fern-backup
     litellm_params:
       model: vertex_ai/gemini-3.1-flash-lite
       vertex_project: os.environ/GOOGLE_CLOUD_PROJECT
       vertex_location: global
+      timeout: 20                    # Chapter 28: a stuck call gives up after 20 s (then the fallback)
   # Embeddings, on the global endpoint too
   - model_name: fern-embed
     litellm_params:
