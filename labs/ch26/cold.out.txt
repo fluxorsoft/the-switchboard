@@ -1,0 +1,9 @@
+# last call to the service before this: 14:44:30 UTC (21 minutes earlier)
+run at 2026-11-28 15:06:21 UTC; python 3.12.10
+
+=== A cold start: the first call after the service has scaled to zero ===
+  /health/liveliness: HTTP 200 after 57.4 s (a new instance had to start)
+  then fern-fast             200   1.95s  fern-fast                    in   72 out   16  $0.0000616  | The Leeds branch opens at 9:00 AM, Monday to Friday.
+  and again, warm            200   1.17s  fern-fast                    in   72 out   16  $0.0000616  | Our Leeds branch opens at 9:00 AM, Monday to Saturday.
+15:07:19	STARTUP HTTP probe succeeded after 12 attempts for container "litellm-1" on port 4000 path "/health/liveliness".
+15:06:24	Starting new instance. Reason: AUTOSCALING - Instance started due to configured scaling factors (e.g. CPU utilization, request throughput, et

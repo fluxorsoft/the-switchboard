@@ -301,7 +301,7 @@ Measured (`labs/ch26/*.out.txt`):
 | A fallback (a candidate revision whose `fern-fast` names the retired `gemini-1.5-flash-002`, no traffic) | 3 of 3 answered by `fern-backup`, `x-litellm-attempted-fallbacks: 1`, 3.2 to 5.3 s; the live revision untouched |
 | `fern-embed` on global | 200, 3,072 numbers, 8 tokens |
 | Spend rows | in Cloud SQL, read through `/spend/logs`: per key, team, model group, status, tokens, USD |
-| Cold start | COLD_RESULT |
+| Cold start (`labs/ch26/cold.out.txt`, 21 minutes after the last call) | the first request waited **57.4 s** (instance start 15:06:24, startup probe passed 15:07:19); the next Ask Fern call 1.95 s, then 1.17 s. Set `--min-instances=1` in `gw.sh` to avoid it, for USD 0.095 an hour |
 | Cost per hour, list price (`labs/ch26/prices.out.txt`) | **USD 0.110 an hour with one instance up** (Cloud Run USD 0.095: CPU always allocated, so LiteLLM's background spend writer runs; Cloud SQL USD 0.014; secrets and images under USD 0.001); **USD 0.015 an hour scaled to zero** (Cloud SQL alone). A day: USD 2.63 up, USD 0.35 idle |
 
 ### CI/CD for the gateway config (Chapter 28)
@@ -347,7 +347,7 @@ Measured (`labs/ch28/run.out.txt`, 28 November 2026):
 
 | Run | Result |
 |---|---|
-| `gateway-checks` on pull request #1 (a 20-second `timeout` on `fern-fast` and `fern-backup`) | green: yamllint, 25 rules PASS, the image started in about a minute and served the three aliases; fern-pii answered a card number with 400 |
+| `gateway-checks` on pull request #1 (a 20-second `timeout` on `fern-fast` and `fern-backup`) | green: yamllint, 25 rules PASS, the image started in 20 s on the runner and served the three aliases; fern-pii answered a card number with 400 |
 | `gateway-checks` on `main` after the merge | green |
 | `gateway-deploy`, `TWO_PERSON_RULE=true` | **refused by the gate**: rules 1 to 5 PASS, "6a. #1 approved by someone other than its author: no approval from a second person", "6b. ... wrote #1". Nothing was built or deployed |
 | `gateway-deploy`, `TWO_PERSON_RULE=false` (a team of one) | **green in 3 min 21 s**: gate 7 s; keyless sign-in; build and push 73 s; candidate revision 75 s; smoke test on the candidate 7 of 7; traffic moved; smoke test on the live service 7 of 7 (fern-fast 0.85 s) |
@@ -407,7 +407,12 @@ Chapter 13's attacks again, against the finished Ask Fern (v0 in Chapter 13 had 
 
 ### What Part 7 costs, and tearing it down
 
-CH_COST
+Measured for this session (`labs/ch26/session-cost.out.txt`, `python labs/ch26/session_cost.py`), 13:21 to 15:08
+UTC, at list price: Cloud Run 1.28 billable instance-hours, **USD 0.122**; Cloud SQL 1.78 hours, **USD 0.025**;
+Cloud Build 4 builds, 8 minutes, USD 0.048 (inside the 2,500 free minutes a month); Gemini through the cloud
+gateway, 151 calls, **USD 0.0055**; Secret Manager, Artifact Registry and Model Armor inside their free tiers.
+**About USD 0.20 in all** (USD 0.15 after Cloud Build's free minutes). GitHub Actions minutes are free for this
+repository's use. Left running, the scaled-to-zero set-up costs about USD 0.35 a day, almost all of it Cloud SQL.
 
 ```bash
 make cloud-down     # = bash deploy/gcp/teardown.sh: the service, the Model Armor template, terraform destroy, then lists

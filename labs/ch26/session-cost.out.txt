@@ -1,0 +1,9 @@
+run at 2026-11-28 15:08:09 UTC; python 3.12.10
+
+=== Since Cloud SQL was created, 13:21 UTC: 1.78 hours ===
+  Cloud Run billable instance time: 1.28 instance-hours (1 vCPU, 2 GiB): USD 0.1219
+  Cloud SQL db-f1-micro and 10 GiB HDD: USD 0.0250
+  Cloud Build: 4 builds, 8 billed minutes: USD 0.0480 (inside the 2,500 free minutes a month)
+  Gemini through the cloud gateway: 151 spend rows, USD 0.0055
+  Secret Manager, Artifact Registry, Model Armor: inside their free tiers (under USD 0.001)
+  total at list price: USD 0.200 (USD 0.152 after Cloud Build's free minutes)

@@ -1,0 +1,27 @@
+# bash deploy/gcp/teardown.sh, started 15:08:33 UTC
+Deleted service [switchboard-gateway].
+templates in europe-west2 now: none
+Destroy complete! Resources: 47 destroyed.
+=== What is left (each list should be empty) ===
+Cloud Run services:
+Cloud SQL instances:
+secrets:
+image repositories:
+buckets:
+service accounts:
+identity pools (active):
+templates in europe-west2 now: none
+# finished 15:11:39 UTC, 186 s
+=== Independent check after teardown, 15:11:47 UTC ===
+Cloud Run services (all regions):
+Cloud SQL instances (all):
+secrets (all):
+Artifact Registry repositories in europe-west2:
+shared-cluster
+buckets named switchboard:
+service accounts named switchboard:
+identity pools named switchboard (any state):
+switchboard-github	DELETED
+Model Armor templates in europe-west2:
+templates in europe-west2 now: none
+Cloud Build builds running:
