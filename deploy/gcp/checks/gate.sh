@@ -12,7 +12,7 @@
 #   5. gateway-checks passed on that change, on main
 #   6. TWO_PERSON_RULE=true: the pull request was approved by someone other than its author, and the person
 #      starting the deploy is not its author either (a team of one sets it to false, and the gate says so)
-set -euo pipefail
+set -uo pipefail   # not -e: every rule runs and prints, then the gate decides
 cd "$(dirname "$0")/../../.."
 REPO=${GITHUB_REPOSITORY:?}
 fail=0
