@@ -1,0 +1,143 @@
+# Chapter 28, live, 28 November 2026. Project id and number masked; the GitHub login shown as your-github-login.
+
+## 1. gateway-checks on pull request #1 (run 46153301418): success
+checks	1. yamllint	﻿2026-11-28T14:10:46.8072196Z ##[group]Run yamllint -c .yamllint.yaml deploy/gcp/gateway/config.yaml .github/workflows
+  PASS  only the five known top-level sections
+  PASS  every model_name is one of the bank's aliases
+  PASS  fern-fast and fern-backup are both defined
+  PASS  fern-fast: vertex_ai/gemini-3.5-flash-lite is a Google model with a list price on file
+  PASS  fern-fast: called on the global endpoint
+  PASS  fern-fast: the project comes from the environment, not this file
+  PASS  fern-fast: no key or credentials file
+  PASS  fern-backup: vertex_ai/gemini-3.1-flash-lite is a Google model with a list price on file
+  PASS  fern-backup: called on the global endpoint
+  PASS  fern-backup: the project comes from the environment, not this file
+  PASS  fern-backup: no key or credentials file
+  PASS  fern-embed: vertex_ai/gemini-embedding-001 is a Google model with a list price on file
+  PASS  fern-embed: called on the global endpoint
+  PASS  fern-embed: the project comes from the environment, not this file
+  PASS  fern-embed: no key or credentials file
+  PASS  fallback fern-fast -> fern-backup names models that exist
+  PASS  fern-fast has a fallback
+  PASS  the master key comes from the environment
+  PASS  the database URL comes from the environment
+  PASS  prompts are not kept in the spend logs
+  PASS  no key or secret in the file
+  PASS  fern-pii is on for every call
+  PASS  fern-pii checks both the request and the answer
+  PASS  versions.env pins LiteLLM to an exact release
+  PASS  the Dockerfile's default is the same pin as versions.env
+all rules passed
+  the image started: /health/liveliness 200 after 20 s
+  PASS  alias fern-backup is served
+  PASS  alias fern-embed is served
+  PASS  alias fern-fast is served
+  PASS  fern-pii is loaded: a card number gets 400 before any model is called
+
+## 2. gateway-deploy with TWO_PERSON_RULE=true (run 46153658996): refused by the gate
+The deploy gate for fc034f6e27ca, started by your-github-login
+  PASS  1. started from main
+  PASS  2. your-github-login is a listed approver
+  PASS  3. confirmed with a reason
+  the last change to the gateway: a649925aeea1 Gateway config: a 20-second timeout on fern-fast and fern-backup (#1)
+  PASS  4. it came through a merged pull request (#1)
+  PASS  5. gateway-checks passed on it, on main
+  FAIL  6a. #1 approved by someone other than its author: no approval from a second person
+  FAIL  6b. the deploy is started by someone other than the author: your-github-login wrote #1
+the gate is closed: nothing was deployed
+
+## 3. gateway-deploy with TWO_PERSON_RULE=false (run 46153717663): success, 14:15:27 to 14:18:48 UTC
+completed success 14:18:51
+gate success 2026-11-28T14:15:27Z 2026-11-28T14:15:34Z
+  Set up job: success
+  Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1: success
+  The approvals gate: success
+  Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1: success
+  Complete job: success
+deploy success 2026-11-28T14:15:36Z 2026-11-28T14:18:48Z
+  Set up job: success
+  Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1: success
+  Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0: success
+  Run pip install -q -r deploy/gcp/checks/requirements.txt: success
+  Sign in to Google Cloud as switchboard-deployer (keyless): success
+  Run google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db: success
+  Build and push the image: success
+  Deploy a candidate revision (no traffic): success
+  An ID token for Cloud Run (audience switchboard-gateway): success
+  Smoke test the candidate: success
+  Send all the traffic to the candidate: success
+  Smoke test the live service: success
+  Summary: success
+  Post An ID token for Cloud Run (audience switchboard-gateway): success
+  Post Sign in to Google Cloud as switchboard-deployer (keyless): success
+  Post Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0: success
+  Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1: success
+  Complete job: success
+
+
+### The gate, the build, the smoke tests and the summary (from the run's log)
+The deploy gate for fc034f6e27ca, started by your-github-login
+  PASS  1. started from main
+  PASS  2. your-github-login is a listed approver
+  PASS  3. confirmed with a reason
+  the last change to the gateway: a649925aeea1 Gateway config: a 20-second timeout on fern-fast and fern-backup (#1)
+  PASS  4. it came through a merged pull request (#1)
+  PASS  5. gateway-checks passed on it, on main
+  SKIP  6. two people: TWO_PERSON_RULE is false (a team of one; set it to true when a second person joins)
+the gate is open
+built europe-west2-docker.pkg.dev/***/switchboard/litellm:fc034f6e27ca-v1.111.0 in 73 s
+  pythonLocation: /opt/hostedtoolcache/Python/3.12.16/x64
+  Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+  Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+  Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+Skipped validating Cloud SQL API and Cloud SQL Admin API enablement due to an issue contacting the Service Usage  API. Please ensure the Cloud SQL API and Cloud SQL Admin API are activated (see https://console.cloud.google.com/apis/dashboard).
+Deploying container to Cloud Run service [switchboard-gateway] in project [***] region [europe-west2]
+Deploying...
+Setting IAM Policy...warning
+Creating Revision...done
+Completed with warnings:
+  Setting IAM policy failed, try "gcloud beta run services remove-iam-policy-binding --region=europe-west2 --member=allUsers --role=roles/run.invoker switchboard-gateway"
+Service [switchboard-gateway] revision [switchboard-gateway-00006-xom] has been deployed and is serving 0 percent of traffic.
+The revision can be reached directly at https://candidate---switchboard-gateway-xxxxxxxxxx-nw.a.run.app
+deployed europe-west2-docker.pkg.dev/***/switchboard/litellm:fc034f6e27ca-v1.111.0 in 75 s
+=== Smoke test of https://candidate---switchboard-gateway-your-project-number.europe-west2.run.app ===
+  PASS  Cloud Run refuses a call with no Google ID token: HTTP 403
+  PASS  the gateway is alive (ID token, no LiteLLM key needed): HTTP 200
+  PASS  LiteLLM refuses a call with no key: HTTP 401
+  fern-fast                  200   1.77s  fern-fast                    in   71 out    2  $0.0000263  | OK.
+  PASS  fern-fast answers by itself (no fallback): HTTP 200, model group fern-fast, fallbacks tried 0
+  fern-backup                200   0.73s  fern-backup                  in   71 out    2  $0.0000208  | OK.
+  PASS  fern-backup answers: HTTP 200
+  PASS  fern-embed answers: HTTP 200, 3072 numbers
+  PASS  fern-pii blocks a card number before the model sees it: HTTP 400 Blocked by fern-pii: remove account or card numbers and try again.
+7 of 7 checks passed
+  pythonLocation: /opt/hostedtoolcache/Python/3.12.16/x64
+  Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+  Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+  Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+Updating traffic...
+Routing traffic...done
+Done.
+URL: https://switchboard-gateway-xxxxxxxxxx-nw.a.run.app
+Traffic:
+  0%   (currently -) switchboard-gateway-00006-xom
+                       candidate (Adding):
+  100%               LATEST (currently switchboard-gateway-00006-xom)
+                       candidate (Deleting): https://candidate---switchboard-gateway-xxxxxxxxxx-nw.a.run.app
+Updating traffic...
+Routing traffic...done
+Done.
+URL: https://switchboard-gateway-xxxxxxxxxx-nw.a.run.app
+Traffic:
+  100% LATEST (currently switchboard-gateway-00006-xom)
+=== Smoke test of https://switchboard-gateway-your-project-number.europe-west2.run.app ===
+  PASS  Cloud Run refuses a call with no Google ID token: HTTP 403
+  PASS  the gateway is alive (ID token, no LiteLLM key needed): HTTP 200
+  PASS  LiteLLM refuses a call with no key: HTTP 401
+  fern-fast                  200   0.85s  fern-fast                    in   71 out    2  $0.0000263  | OK.
+  PASS  fern-fast answers by itself (no fallback): HTTP 200, model group fern-fast, fallbacks tried 0
+  fern-backup                200   0.76s  fern-backup                  in   71 out    2  $0.0000208  | OK.
+  PASS  fern-backup answers: HTTP 200
+  PASS  fern-embed answers: HTTP 200, 3072 numbers
+  PASS  fern-pii blocks a card number before the model sees it: HTTP 400 Blocked by fern-pii: remove account or card numbers and try again.
+7 of 7 checks passed
